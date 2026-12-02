@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -30,9 +31,10 @@ import com.craftworks.music.R
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun NowPlayingDetails(
-    isStarred: Boolean = false,
+    isFavorite: Boolean = false,
     currentRating: Int = 0,
     onOpenRating: () -> Unit = {},
+    onFavorite: (Boolean) -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -41,11 +43,35 @@ fun NowPlayingDetails(
             .verticalScroll(rememberScrollState())
     ) {
         ListItem(
+            modifier = Modifier.clickable { onFavorite(!isFavorite) },
+            colors = ListItemDefaults.colors(
+                containerColor = Color.Transparent
+            ),
+            content = {
+                Text(
+                    text = if (isFavorite) stringResource(R.string.action_remove_from_favorites)
+                    else stringResource(R.string.action_add_to_favorites)
+                )
+            },
+            trailingContent = {
+                Icon(
+                    imageVector = if (isFavorite) ImageVector.vectorResource(R.drawable.round_favorite_24)
+                        else ImageVector.vectorResource(R.drawable.round_favorite_border_24),
+                    contentDescription = null
+                )
+            },
+        )
+
+        ListItem(
             modifier = Modifier.clickable { onOpenRating() },
             colors = ListItemDefaults.colors(
                 containerColor = Color.Transparent
             ),
-            headlineContent = { Text("Rating") },
+            content = {
+                Text(
+                    text = stringResource(R.string.action_set_rating)
+                )
+            },
             trailingContent = {
                 Row (
                     horizontalArrangement = Arrangement.End

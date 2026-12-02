@@ -27,17 +27,20 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.craftworks.music.MainActivity
 import com.craftworks.music.R
 import com.craftworks.music.data.model.AlbumArtistListSort
 import com.craftworks.music.data.model.AlbumListSort
+import com.craftworks.music.data.model.LibraryType
 import com.craftworks.music.data.model.MediaQuery
 import com.craftworks.music.data.model.PlaylistListSort
 import com.craftworks.music.data.model.ProviderFeature
@@ -45,18 +48,23 @@ import com.craftworks.music.data.model.Screen
 import com.craftworks.music.data.model.ScrobbleEvent
 import com.craftworks.music.data.model.SongListSort
 import com.craftworks.music.data.model.SortOrder
+import com.craftworks.music.data.model.favorite
 import com.craftworks.music.data.model.id
+import com.craftworks.music.data.model.setFavorite
 import com.craftworks.music.data.repository.AlbumRepository
 import com.craftworks.music.data.repository.ArtistRepository
 import com.craftworks.music.data.repository.LyricsRepository
 import com.craftworks.music.data.repository.PlaylistRepository
 import com.craftworks.music.data.repository.RadioRepository
 import com.craftworks.music.data.repository.SongRepository
+import com.craftworks.music.data.repository.StarredRepository
 import com.craftworks.music.managers.MediaProviderManager
 import com.craftworks.music.managers.TranscodeManager
 import com.craftworks.music.managers.settings.AppearanceSettingsManager
 import com.craftworks.music.managers.settings.LocalDataSettingsManager
 import com.craftworks.music.managers.settings.PlaybackSettingsManager
+import com.craftworks.music.player.FavoriteCommands.ACTION_FAVORITE
+import com.craftworks.music.player.FavoriteCommands.ACTION_UNFAVORITE
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -115,6 +123,7 @@ class ChoraMediaLibraryService : MediaLibraryService() {
     @Inject lateinit var radioRepository: RadioRepository
     @Inject lateinit var playlistRepository: PlaylistRepository
     @Inject lateinit var lyricsRepository: LyricsRepository
+    @Inject lateinit var starredRepository: StarredRepository
 
     companion object {
         private var instance: ChoraMediaLibraryService? = null
@@ -128,7 +137,7 @@ class ChoraMediaLibraryService : MediaLibraryService() {
         .setMediaId("nodeROOT")
         .setMediaMetadata(
             MediaMetadata.Builder()
-                .setIsBrowsable(false)
+                .setIsBrowsable(true)
                 .setIsPlayable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                 .build()
@@ -211,9 +220,9 @@ class ChoraMediaLibraryService : MediaLibraryService() {
     var aArtistsScreenItems = mutableListOf<MediaItem>()
     var aRadioScreenItems = mutableListOf<MediaItem>()
     var aPlaylistScreenItems = mutableListOf<MediaItem>()
+    var aSearchResults = mutableListOf<MediaItem>()
 
     var aFolderSongs = mutableListOf<MediaItem>()
-
     //endregion
 
     @OptIn(UnstableApi::class)
@@ -350,6 +359,8 @@ class ChoraMediaLibraryService : MediaLibraryService() {
                     songRepository.scrobbleSong(mediaId, 0, 1f, ScrobbleEvent.START, false)
                 }
 
+                updateFavoriteButtonForCurrentTrack()
+
                 /*
                 serviceMainScope.launch {
                     playbackSettingsManager.autoPlayFlow.collect {
@@ -397,6 +408,7 @@ class ChoraMediaLibraryService : MediaLibraryService() {
         session = MediaLibrarySession.Builder(this, player, LibrarySessionCallback())
             .setId("AutoSession")
             .setSessionActivity(sessionActivityPendingIntent)
+            .setMediaButtonPreferences(listOf(buildLikeButton(isLiked = false)))
             .build()
 
         scrobbleJob = serviceMainScope.launch {
@@ -444,6 +456,12 @@ class ChoraMediaLibraryService : MediaLibraryService() {
                         Log.d("PLAYER", "Audio offload updated to: $enabled")
                     }
             }
+
+            launch {
+                starredRepository.favoriteChanges.collect { (id, isFavorite) ->
+                    updateFavorite(id, isFavorite)
+                }
+            }
         }
 
         Log.d("AA", "Initialized MediaLibraryService.")
@@ -454,6 +472,21 @@ class ChoraMediaLibraryService : MediaLibraryService() {
     }
 
     private inner class LibrarySessionCallback : MediaLibrarySession.Callback {
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo
+        ): MediaSession.ConnectionResult {
+            val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                .buildUpon()
+                .add(FavoriteCommands.favorite)
+                .add(FavoriteCommands.unfavorite)
+                .build()
+            return MediaSession.ConnectionResult.accept(
+                sessionCommands,
+                MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS
+            )
+        }
+
         override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
             serviceIOScope.launch {
                 println("ONPOSTCONNTECT MUSIC SERVICE!")
@@ -470,6 +503,28 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             super.onPostConnect(session, controller)
         }
 
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long
+        ): ListenableFuture<MediaItemsWithStartPosition> {
+            if (mediaItems.size == 1) {
+                val requestedId = mediaItems[0].mediaId
+
+                for (list in listOf(aFolderSongs, aHomeScreenItems, aSearchResults)) {
+                    val index = list.indexOfFirst { it.mediaId == requestedId }
+                    if (index >= 0) {
+                        return Futures.immediateFuture(
+                            MediaItemsWithStartPosition(list.toList(), index, C.TIME_UNSET)
+                        )
+                    }
+                }
+            }
+            return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+        }
+
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -480,15 +535,7 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             // If only one item is requested, check if it belongs to a folder we've already loaded
             if (mediaItems.size == 1) {
                 val requestedId = mediaItems[0].mediaId
-                // Try to find the full item in the last browsed folder
-                val fullItem = aFolderSongs.find { it.mediaId == requestedId }
-                if (fullItem != null) {
-                    val startIndex = aFolderSongs.indexOf(fullItem)
-                    val folderQueue = aFolderSongs.subList(startIndex, aFolderSongs.size)
-                    return Futures.immediateFuture(folderQueue)
-                }
 
-                // Not found in the current folder
                 val cachedItem = aHomeScreenItems.find { it.mediaId == requestedId }
                     ?: aPlaylistScreenItems.find { it.mediaId == requestedId }
                     ?: aRadioScreenItems.find { it.mediaId == requestedId }
@@ -533,6 +580,34 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             return super.onSetRating(session, controller, rating)
         }
 
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle
+        ): ListenableFuture<SessionResult> {
+            val currentMediaItem = session.player.currentMediaItem
+            val currentMediaId = currentMediaItem?.mediaMetadata?.id
+                ?: return Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
+
+            when (customCommand.customAction) {
+                ACTION_FAVORITE -> {
+                    serviceIOScope.launch {
+                        starredRepository.starItem(listOf(currentMediaId), LibraryType.SONG)
+                    }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                ACTION_UNFAVORITE -> {
+                    serviceIOScope.launch {
+                        starredRepository.unStarItem(listOf(currentMediaId), LibraryType.SONG)
+                    }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+            }
+
+            return super.onCustomCommand(session, controller, customCommand, args)
+        }
+
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -561,11 +636,11 @@ class ChoraMediaLibraryService : MediaLibraryService() {
                             "nodeRADIOS" -> getRadioItems()
                             "nodePLAYLISTS" -> getPlaylistItems()
                             else -> {
-                                val mediaItem =
-                                    aHomeScreenItems.find { it.mediaId == parentId }
+                                val mediaItem = aHomeScreenItems.find { it.mediaId == parentId }
                                         ?: aPlaylistScreenItems.find { it.mediaId == parentId }
                                         ?: aAlbumScreenItems.find { it.mediaId == parentId }
                                         ?: aArtistsScreenItems.find { it.mediaId == parentId }
+                                        ?: aSearchResults.find { it.mediaId == parentId }
                                 getFolderItems(
                                     parentId,
                                     mediaItem?.mediaMetadata?.mediaType
@@ -586,9 +661,11 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String
         ): ListenableFuture<LibraryResult<MediaItem>> {
-            val mediaItem = aFolderSongs.find { it.mediaId == mediaId }
+            val mediaItem = aHomeScreenItems.find { it.mediaId == mediaId }
+                ?: aFolderSongs.find { it.mediaId == mediaId }
                 ?: aPlaylistScreenItems.find { it.mediaId == mediaId }
                 ?: aRadioScreenItems.find { it.mediaId == mediaId }
+                ?: aSearchResults.find { it.mediaId == mediaId }
                 ?: return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
 
             return Futures.immediateFuture(
@@ -676,21 +753,25 @@ class ChoraMediaLibraryService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<Void>> {
             println("onSearch!!!")
 
+            val results = runBlocking {
+                songRepository.getSongs(MediaQuery.SongListQuery(sortBy = SongListSort.NAME, sortOrder = SortOrder.ASC, searchTerm = query, startIndex = 0)) +
+                        albumRepository.getAlbums(MediaQuery.AlbumListQuery(sortBy = AlbumListSort.NAME, sortOrder = SortOrder.ASC, searchTerm = query, startIndex = 0)) +
+                        radioRepository.getRadios().fastFilter {
+                            it.name.contains(query)
+                        }.map { it.toMediaItem() } +
+                        playlistRepository.getPlaylists(MediaQuery.PlaylistListQuery(sortBy = PlaylistListSort.NAME, sortOrder = SortOrder.ASC, searchTerm = query, startIndex = 0)).fastFilter {
+                            it.mediaMetadata.title?.contains(
+                                query
+                            ) == true
+                        }
+            }
+            aSearchResults.clear()
+            aSearchResults.addAll(results)
+
             session.notifySearchResultChanged(
                 browser,
                 query,
-                runBlocking {
-                    songRepository.getSongs(MediaQuery.SongListQuery(sortBy = SongListSort.NAME, sortOrder = SortOrder.ASC, searchTerm = query, startIndex = 0)).size +
-                            albumRepository.getAlbums(MediaQuery.AlbumListQuery(sortBy = AlbumListSort.NAME, sortOrder = SortOrder.ASC, searchTerm = query, startIndex = 0)).size +
-                            radioRepository.getRadios().fastFilter {
-                                it.name.contains(query)
-                            }.map { it.toMediaItem() }.size +
-                            playlistRepository.getPlaylists(MediaQuery.PlaylistListQuery(sortBy = PlaylistListSort.NAME, sortOrder = SortOrder.ASC, searchTerm = query, startIndex = 0)).fastFilter {
-                                it.mediaMetadata.title?.contains(
-                                    query
-                                ) == true
-                            }.size
-                },
+                results.size,
                 LibraryParams.Builder().build()
             )
 
@@ -915,5 +996,52 @@ class ChoraMediaLibraryService : MediaLibraryService() {
 
         return aFolderSongs
     }
+    //endregion
+
+    //region custom buttons
+    private fun updateFavorite(id: String, isFavorite: Boolean) {
+        listOf(
+            aHomeScreenItems,
+            aFolderSongs,
+            aSearchResults
+        ).forEach { list ->
+            for (i in list.indices) {
+                if (list[i].mediaMetadata.id == id) list[i] = list[i].setFavorite(isFavorite)
+            }
+        }
+
+        for (i in 0 until player.mediaItemCount) {
+            val item = player.getMediaItemAt(i)
+            if (item.mediaMetadata.id == id) {
+                player.replaceMediaItem(i, item.setFavorite(isFavorite))
+            }
+        }
+
+        updateFavoriteButtonForCurrentTrack()
+    }
+
+    private fun buildLikeButton(isLiked: Boolean): CommandButton {
+        return if (isLiked) {
+            CommandButton.Builder(CommandButton.ICON_HEART_FILLED)
+                .setDisplayName(getString(R.string.action_remove_from_favorites))
+                .setSessionCommand(FavoriteCommands.unfavorite)
+                .build()
+        } else {
+            CommandButton.Builder(CommandButton.ICON_HEART_UNFILLED)
+                .setDisplayName(getString(R.string.action_add_to_favorites))
+                .setSessionCommand(FavoriteCommands.favorite)
+                .build()
+        }
+    }
+
+    private fun updateFavoriteButtonForCurrentTrack() {
+        if (session == null) return
+
+        val isLiked = player.currentMediaItem?.mediaMetadata?.favorite == true
+        session?.setMediaButtonPreferences(
+            listOf(buildLikeButton(isLiked = isLiked))
+        )
+    }
+
     //endregion
 }

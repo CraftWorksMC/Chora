@@ -9,6 +9,7 @@ import com.craftworks.music.data.model.MediaQuery
 import com.craftworks.music.data.model.SongListSort
 import com.craftworks.music.data.model.SortOrder
 import com.craftworks.music.data.model.id
+import com.craftworks.music.data.model.setFavorite
 import com.craftworks.music.data.repository.SongRepository
 import com.craftworks.music.data.repository.StarredRepository
 import com.craftworks.music.managers.DataRefreshManager
@@ -54,23 +55,42 @@ class SongsScreenViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(
-                localDataSettingsManager.sortSong,
-                localDataSettingsManager.sortSongOrder,
-                localDataSettingsManager.showFavoriteSong
-            ) { sort, sortOrder, showFavorites -> Triple(sort, sortOrder, showFavorites) }
-                .distinctUntilChanged()
-                .collect { (sort, sortOrder, showFavorites) ->
-                    _sort.value = sort
-                    _sortOrder.value = sortOrder
-                    _showFavoritesOnly.value = showFavorites
-                    getSongs()
-                }
-        }
+            launch {
+                combine(
+                    localDataSettingsManager.sortSong,
+                    localDataSettingsManager.sortSongOrder,
+                    localDataSettingsManager.showFavoriteSong
+                ) { sort, sortOrder, showFavorites -> Triple(sort, sortOrder, showFavorites) }
+                    .distinctUntilChanged()
+                    .collect { (sort, sortOrder, showFavorites) ->
+                        _sort.value = sort
+                        _sortOrder.value = sortOrder
+                        _showFavoritesOnly.value = showFavorites
+                        getSongs()
+                    }
+            }
 
-        viewModelScope.launch {
-            DataRefreshManager.dataSourceChangedEvent.collect {
-                getSongs()
+            launch {
+                DataRefreshManager.dataSourceChangedEvent.collect { getSongs() }
+            }
+
+            launch {
+                starredRepository.favoriteChanges.collect { (id, isFavorite) ->
+                    val song = _allSongs.value.firstOrNull {
+                        it.mediaMetadata.id == id
+                    } ?: _searchResults.value.firstOrNull {
+                        it.mediaMetadata.id == id
+                    } ?: return@collect
+
+                    val updatedSong = song.setFavorite(isFavorite)
+
+                    _allSongs.value = _allSongs.value.map { item ->
+                        if (item.mediaId == song.mediaId) updatedSong else item
+                    }
+                    _searchResults.value = _searchResults.value.map { item ->
+                        if (item.mediaId == song.mediaId) updatedSong else item
+                    }
+                }
             }
         }
     }
@@ -194,31 +214,6 @@ class SongsScreenViewModel @Inject constructor(
         songId: String,
         favorite: Boolean
     ) {
-        val song = _allSongs.value.firstOrNull {
-            it.mediaMetadata.id == songId
-        } ?: _searchResults.value.firstOrNull {
-            it.mediaMetadata.id == songId
-        }
-
-        val updatedSong = song?.buildUpon()?.setMediaMetadata(
-            song.mediaMetadata.buildUpon()
-                .setExtras(
-                    song.mediaMetadata.extras?.apply {
-                        putBoolean("userFavorite", favorite)
-                    }
-                )
-                .build()
-        )?.build()
-
-        if (updatedSong != null) {
-            _allSongs.value = _allSongs.value.map { item ->
-                if (item.mediaId == song.mediaId) updatedSong else item
-            }
-            _searchResults.value = _searchResults.value.map { item ->
-                if (item.mediaId == song.mediaId) updatedSong else item
-            }
-        }
-
         viewModelScope.launch {
             if (favorite)
                 starredRepository.starItem(listOf(songId), LibraryType.SONG)

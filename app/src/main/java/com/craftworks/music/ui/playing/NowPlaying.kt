@@ -1,6 +1,7 @@
 package com.craftworks.music.ui.playing
 
 import android.content.res.Configuration
+import android.os.Bundle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -36,8 +37,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.craftworks.music.R
 import com.craftworks.music.data.model.Screen
+import com.craftworks.music.data.model.favorite
 import com.craftworks.music.managers.settings.OLEDProtectionMode
 import com.craftworks.music.player.ChoraMediaLibraryService
+import com.craftworks.music.player.FavoriteCommands
 import com.craftworks.music.ui.elements.dialogs.RatingDialog
 import com.craftworks.music.ui.playing.tv.TvNowPlaying
 
@@ -147,9 +150,17 @@ fun NowPlayingContent(
             sheetState = playQueueSheetState,
         ) {
             NowPlayingDetails(
-                isStarred = false,
+                isFavorite = metadata?.favorite == true,
                 currentRating = (metadata?.userRating as? StarRating)?.starRating?.toInt() ?: 0,
-                onOpenRating = { showRatingDialog = true }
+                onOpenRating = { showRatingDialog = true },
+                onFavorite = {
+                    if (it)
+                        mediaController?.sendCustomCommand(FavoriteCommands.favorite, Bundle.EMPTY)
+                    else
+                        mediaController?.sendCustomCommand(FavoriteCommands.unfavorite, Bundle.EMPTY)
+
+                    viewModel.setDetailsOpen(false)
+                }
             )
             Spacer(modifier = Modifier.height(16.dp))
         }

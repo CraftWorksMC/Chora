@@ -12,6 +12,7 @@ import com.craftworks.music.data.model.PlaylistListSort
 import com.craftworks.music.data.model.SortOrder
 import com.craftworks.music.data.model.getProvider
 import com.craftworks.music.data.model.id
+import com.craftworks.music.data.model.setFavorite
 import com.craftworks.music.data.repository.PlaylistRepository
 import com.craftworks.music.data.repository.SongRepository
 import com.craftworks.music.data.repository.StarredRepository
@@ -54,8 +55,24 @@ class PlaylistScreenViewModel @Inject constructor(
         loadPlaylists()
 
         viewModelScope.launch {
-            DataRefreshManager.dataSourceChangedEvent.collect {
-                loadPlaylists()
+            launch {
+                DataRefreshManager.dataSourceChangedEvent.collect {
+                    loadPlaylists()
+                }
+            }
+
+            launch {
+                starredRepository.favoriteChanges.collect { (id, isFavorite) ->
+                    val song = _selectedPlaylistSongs.value.firstOrNull {
+                        it.mediaMetadata.id == id
+                    } ?: return@collect
+
+                    val updatedSong = song.setFavorite(isFavorite)
+
+                    _selectedPlaylistSongs.value = _selectedPlaylistSongs.value.map { item ->
+                        if (item.mediaId == song.mediaId) updatedSong else item
+                    }
+                }
             }
         }
     }
@@ -185,24 +202,6 @@ class PlaylistScreenViewModel @Inject constructor(
         songId: String,
         favorite: Boolean
     ) {
-        val song = _selectedPlaylistSongs.value.first {
-            it.mediaMetadata.id == songId
-        }
-
-        val updatedSong = song.buildUpon().setMediaMetadata(
-            song.mediaMetadata.buildUpon()
-                .setExtras(
-                    song.mediaMetadata.extras?.apply {
-                        putBoolean("userFavorite", favorite)
-                    }
-                )
-                .build()
-        ).build()
-
-        _selectedPlaylistSongs.value = _selectedPlaylistSongs.value.map { item ->
-            if (item.mediaId == song.mediaId) updatedSong else item
-        }
-
         viewModelScope.launch {
             if (favorite)
                 starredRepository.starItem(listOf(songId), LibraryType.SONG)

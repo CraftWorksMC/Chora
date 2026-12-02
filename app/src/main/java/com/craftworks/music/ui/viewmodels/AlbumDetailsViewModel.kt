@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.StarRating
 import com.craftworks.music.data.model.LibraryType
 import com.craftworks.music.data.model.id
+import com.craftworks.music.data.model.setFavorite
 import com.craftworks.music.data.repository.AlbumRepository
 import com.craftworks.music.data.repository.SongRepository
 import com.craftworks.music.data.repository.StarredRepository
@@ -34,6 +35,24 @@ class AlbumDetailsViewModel @Inject constructor(
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     val actionButtons = appearanceSettingsManager.albumDetailsButtons
+
+    init {
+        viewModelScope.launch {
+            launch {
+                starredRepository.favoriteChanges.collect { (id, isFavorite) ->
+                    val song = _songsInAlbum.value.firstOrNull {
+                        it.mediaMetadata.id == id
+                    } ?: return@collect
+
+                    val updatedSong = song.setFavorite(isFavorite)
+
+                    _songsInAlbum.value = _songsInAlbum.value.map { item ->
+                        if (item.mediaId == song.mediaId) updatedSong else item
+                    }
+                }
+            }
+        }
+    }
 
     fun loadAlbumDetails(albumId: String) {
         viewModelScope.launch {
@@ -89,24 +108,6 @@ class AlbumDetailsViewModel @Inject constructor(
         songId: String,
         favorite: Boolean
     ) {
-        val song = _songsInAlbum.value.first {
-            it.mediaMetadata.id == songId
-        }
-
-        val updatedSong = song.buildUpon().setMediaMetadata(
-            song.mediaMetadata.buildUpon()
-                .setExtras(
-                    song.mediaMetadata.extras?.apply {
-                        putBoolean("userFavorite", favorite)
-                    }
-                )
-                .build()
-        ).build()
-
-        _songsInAlbum.value = _songsInAlbum.value.map { item ->
-            if (item.mediaId == song.mediaId) updatedSong else item
-        }
-
         viewModelScope.launch {
             if (favorite)
                 starredRepository.starItem(listOf(songId), LibraryType.SONG)

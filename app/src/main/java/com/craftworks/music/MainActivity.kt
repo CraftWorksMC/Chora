@@ -44,7 +44,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
@@ -80,7 +79,6 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -111,6 +109,7 @@ import androidx.tv.material3.rememberDrawerState
 import com.craftworks.music.data.BottomNavItem
 import com.craftworks.music.data.model.ProviderFeature
 import com.craftworks.music.data.model.Screen
+import com.craftworks.music.data.model.favorite
 import com.craftworks.music.managers.MediaProviderManager
 import com.craftworks.music.managers.settings.AppTheme
 import com.craftworks.music.managers.settings.AppearanceSettingsManager
@@ -163,6 +162,7 @@ class MainActivity : ComponentActivity() {
                     val listener = object : Player.Listener {
                         override fun onPlaylistMetadataChanged(mediaMetadata: MediaMetadata) {
                             metadata = mediaMetadata
+                            Log.d("FAV", "metadata changed, favorite=${mediaMetadata.favorite}")
                             super.onPlaylistMetadataChanged(mediaMetadata)
                         }
 
@@ -173,6 +173,7 @@ class MainActivity : ComponentActivity() {
 
                         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
                             metadata = mediaMetadata
+                            Log.d("FAV", "metadata changed, favorite=${mediaMetadata.favorite}")
                             super.onMediaMetadataChanged(mediaMetadata)
                         }
                     }
@@ -248,20 +249,6 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
                     ) { paddingValues ->
-                        val dir = LocalLayoutDirection.current
-                        val view = LocalView.current
-
-                        println("INSETS ---------------------------------")
-                        println("INSETS orientation=${LocalConfiguration.current.orientation} widthPx=${LocalWindowInfo.current.containerSize.width}")
-                        println("INSETS cutout      L=${WindowInsets.displayCutout.getLeft(density, dir)} R=${WindowInsets.displayCutout.getRight(density, dir)}")
-                        println("INSETS systemBars  L=${WindowInsets.systemBars.getLeft(density, dir)} R=${WindowInsets.systemBars.getRight(density, dir)}")
-                        println("INSETS railDefault L=${NavigationRailDefaults.windowInsets.getLeft(density, dir)}")
-                        println("INSETS scaffold    L=${paddingValues.calculateLeftPadding(dir)} R=${paddingValues.calculateRightPadding(dir)}")
-
-                        val loc = IntArray(2)
-                        view.getLocationOnScreen(loc)
-                        println("INSETS view onScreen x=${loc[0]} width=${view.width} rootCutout=${view.rootWindowInsets?.displayCutout?.safeInsetLeft}/${view.rootWindowInsets?.displayCutout?.safeInsetRight}")
-
                         if (LocalWindowInfo.current.containerSize.width < dpToPx(640)) {
                             BottomSheetScaffold(
                                 sheetContainerColor = Color.Transparent,

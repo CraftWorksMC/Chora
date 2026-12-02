@@ -387,6 +387,15 @@ val MediaMetadata.providerType: ProviderType?
 val MediaMetadata.favorite: Boolean?
     get() = extras?.getBoolean("userFavorite")
 
+fun MediaItem.setFavorite(isFavorite: Boolean): MediaItem {
+    val extras = Bundle(mediaMetadata.extras ?: Bundle.EMPTY).apply {
+        putBoolean("userFavorite", isFavorite)
+    }
+    return buildUpon()
+        .setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build())
+        .build()
+}
+
 @Suppress("UNCHECKED_CAST")
 val MediaMetadata.artists: List<MediaModel.Artist>?
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
