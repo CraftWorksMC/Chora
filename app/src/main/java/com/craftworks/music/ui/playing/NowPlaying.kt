@@ -132,6 +132,8 @@ fun NowPlayingContent(
 
 
     val playQueueSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val detailsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     val timePickerState = rememberTimePickerState(initialHour = 0, initialMinute = 0, is24Hour = true)
 
     if (playQueueOpen) {
@@ -147,19 +149,17 @@ fun NowPlayingContent(
     if (detailsOpen) {
         ModalBottomSheet(
             onDismissRequest = { viewModel.setDetailsOpen(false) },
-            sheetState = playQueueSheetState,
+            sheetState = detailsSheetState,
         ) {
             NowPlayingDetails(
                 isFavorite = metadata?.favorite == true,
-                currentRating = (metadata?.userRating as? StarRating)?.starRating?.toInt() ?: 0,
+                currentRating = (metadata?.overallRating as? StarRating)?.starRating?.toInt() ?: 0,
                 onOpenRating = { showRatingDialog = true },
                 onFavorite = {
                     if (it)
                         mediaController?.sendCustomCommand(FavoriteCommands.favorite, Bundle.EMPTY)
                     else
                         mediaController?.sendCustomCommand(FavoriteCommands.unfavorite, Bundle.EMPTY)
-
-                    viewModel.setDetailsOpen(false)
                 }
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -190,7 +190,7 @@ fun NowPlayingContent(
 
     if (showRatingDialog)
         RatingDialog(
-            currentRating = (metadata?.userRating as StarRating).starRating.toInt(),
+            currentRating = (metadata?.overallRating as StarRating).starRating.toInt(),
             onDismiss = { showRatingDialog = false },
             onSetRating = { rating ->
                 mediaController?.setRating(StarRating(5, rating.toFloat()))

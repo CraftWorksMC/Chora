@@ -5,7 +5,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
-import androidx.media3.common.StarRating
 import com.craftworks.music.data.model.LibraryType
 import com.craftworks.music.data.model.MediaQuery
 import com.craftworks.music.data.model.PlaylistListSort
@@ -13,6 +12,7 @@ import com.craftworks.music.data.model.SortOrder
 import com.craftworks.music.data.model.getProvider
 import com.craftworks.music.data.model.id
 import com.craftworks.music.data.model.setFavorite
+import com.craftworks.music.data.model.setRating
 import com.craftworks.music.data.repository.PlaylistRepository
 import com.craftworks.music.data.repository.SongRepository
 import com.craftworks.music.data.repository.StarredRepository
@@ -62,12 +62,26 @@ class PlaylistScreenViewModel @Inject constructor(
             }
 
             launch {
-                starredRepository.favoriteChanges.collect { (id, isFavorite) ->
+                DataRefreshManager.favoriteChanges.collect { (id, isFavorite) ->
                     val song = _selectedPlaylistSongs.value.firstOrNull {
                         it.mediaMetadata.id == id
                     } ?: return@collect
 
                     val updatedSong = song.setFavorite(isFavorite)
+
+                    _selectedPlaylistSongs.value = _selectedPlaylistSongs.value.map { item ->
+                        if (item.mediaId == song.mediaId) updatedSong else item
+                    }
+                }
+            }
+
+            launch {
+                DataRefreshManager.ratingChanges.collect { (id, rating) ->
+                    val song = _selectedPlaylistSongs.value.firstOrNull {
+                        it.mediaMetadata.id == id
+                    } ?: return@collect
+
+                    val updatedSong = song.setRating(rating)
 
                     _selectedPlaylistSongs.value = _selectedPlaylistSongs.value.map { item ->
                         if (item.mediaId == song.mediaId) updatedSong else item
@@ -178,21 +192,6 @@ class PlaylistScreenViewModel @Inject constructor(
         songId: String,
         rating: Int,
     ) {
-        val song = _selectedPlaylistSongs.value.first {
-            it.mediaMetadata.id == songId
-        }
-        val maxStars = (song.mediaMetadata.userRating as? StarRating)?.maxStars ?: 5
-
-        val updatedSong = song.buildUpon().setMediaMetadata(
-            song.mediaMetadata.buildUpon()
-                .setUserRating(StarRating(maxStars, rating.toFloat()))
-                .build()
-        ).build()
-
-        _selectedPlaylistSongs.value = _selectedPlaylistSongs.value.map { item ->
-            if (item.mediaId == song.mediaId) updatedSong else item
-        }
-
         viewModelScope.launch {
             songRepository.setSongRating(songId, rating)
         }

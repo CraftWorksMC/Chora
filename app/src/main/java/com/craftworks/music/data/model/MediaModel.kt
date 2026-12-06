@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Parcelable
 import androidx.core.net.toUri
 import androidx.media.utils.MediaConstants.METADATA_KEY_IS_EXPLICIT
+import androidx.media3.common.HeartRating
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.StarRating
@@ -336,11 +337,17 @@ abstract class MediaModel
                     .setGenre(this.genres.joinToString { it.name })
                     .apply {
                         if (this@Song.userRating != null)
-                            setUserRating(StarRating(5,
+                            setOverallRating(StarRating(5,
                                 this@Song.userRating.toFloat().coerceIn(0f..5f)
                             ))
                         else
-                            setUserRating(StarRating(5))
+                            setOverallRating(StarRating(5))
+                    }
+                    .apply {
+                        if (this@Song.userFavorite != null)
+                            setUserRating(HeartRating(this@Song.userFavorite))
+                        else
+                            setUserRating(HeartRating(false))
                     }
                     .setExtras(
                         Bundle().apply {
@@ -385,14 +392,27 @@ val MediaMetadata.providerType: ProviderType?
     get() = extras?.getInt("providerType")?.let{ ProviderType(it) }
 
 val MediaMetadata.favorite: Boolean?
-    get() = extras?.getBoolean("userFavorite")
+    get() = (userRating as? HeartRating)?.isHeart
 
 fun MediaItem.setFavorite(isFavorite: Boolean): MediaItem {
-    val extras = Bundle(mediaMetadata.extras ?: Bundle.EMPTY).apply {
-        putBoolean("userFavorite", isFavorite)
-    }
     return buildUpon()
-        .setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build())
+        .setMediaMetadata(
+            mediaMetadata.buildUpon()
+                .setUserRating(HeartRating(isFavorite))
+                .build()
+        )
+        .build()
+}
+
+fun MediaItem.setRating(rating: Int): MediaItem {
+    return buildUpon()
+        .setMediaMetadata(
+            mediaMetadata.buildUpon()
+                .setOverallRating(
+                    StarRating(5, rating.toFloat())
+                )
+            .build()
+        )
         .build()
 }
 

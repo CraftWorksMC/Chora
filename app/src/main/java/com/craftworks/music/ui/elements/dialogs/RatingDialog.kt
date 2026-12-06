@@ -42,7 +42,14 @@ fun RatingDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 for (star in 1..5) {
-                    IconButton(onClick = { selectedRating = star }) {
+                    IconButton(
+                        onClick = {
+                            if (selectedRating == star)
+                                selectedRating = 0
+                            else
+                                selectedRating = star
+                        }
+                    ) {
                         Icon(
                             imageVector = if (star <= selectedRating) Icons.Rounded.Star
                             else ImageVector.vectorResource(R.drawable.rounded_star_outline_24),

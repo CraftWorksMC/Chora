@@ -113,7 +113,7 @@ fun SongDialog(
         }
     }
 
-    var currentRating = (song.mediaMetadata.userRating as? StarRating)?.starRating?.toInt()?.takeIf { it > 0 } ?: 0
+    var currentRating = (song.mediaMetadata.overallRating as? StarRating)?.starRating?.toInt()?.takeIf { it > 0 } ?: 0
 
     var isFavorite = remember(song.mediaMetadata) { song.mediaMetadata.favorite ?: false }
 

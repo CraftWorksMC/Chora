@@ -175,7 +175,7 @@ fun HorizontalSongCard(
                             modifier = Modifier.size(16.dp)
                         )
 
-                    if (song.mediaMetadata.favorite == true && (song.mediaMetadata.userRating as StarRating).starRating <= 0) {
+                    if (song.mediaMetadata.favorite == true && (song.mediaMetadata.overallRating as StarRating).starRating <= 0) {
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.round_favorite_24),
                             contentDescription = stringResource(R.string.sort_by_favorite),
@@ -194,7 +194,7 @@ fun HorizontalSongCard(
                     textAlign = TextAlign.Start
                 )
 
-                if ((song.mediaMetadata.userRating as StarRating).starRating > 0) {
+                if ((song.mediaMetadata.overallRating as StarRating).starRating > 0) {
                     Row {
                         if (song.mediaMetadata.favorite == true) {
                             Icon(
@@ -210,7 +210,7 @@ fun HorizontalSongCard(
                             )
                         }
 
-                        repeat((song.mediaMetadata.userRating as StarRating).starRating.toInt()) {
+                        repeat((song.mediaMetadata.overallRating as StarRating).starRating.toInt()) {
                             Icon(
                                 imageVector = Icons.Rounded.Star,
                                 contentDescription = null,
@@ -383,7 +383,7 @@ fun HorizontalSongCard(
     }
     if (showSongRatingDialog) {
         RatingDialog(
-            currentRating = (song.mediaMetadata.userRating as? StarRating)?.starRating?.toInt() ?: 0,
+            currentRating = (song.mediaMetadata.overallRating as? StarRating)?.starRating?.toInt() ?: 0,
             onDismiss = { showSongRatingDialog = false },
             onSetRating = { rating ->
                 viewModel.setSongRating(song.mediaMetadata.id ?: "", rating)

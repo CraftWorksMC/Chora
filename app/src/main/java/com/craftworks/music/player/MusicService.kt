@@ -51,6 +51,7 @@ import com.craftworks.music.data.model.SortOrder
 import com.craftworks.music.data.model.favorite
 import com.craftworks.music.data.model.id
 import com.craftworks.music.data.model.setFavorite
+import com.craftworks.music.data.model.setRating
 import com.craftworks.music.data.repository.AlbumRepository
 import com.craftworks.music.data.repository.ArtistRepository
 import com.craftworks.music.data.repository.LyricsRepository
@@ -58,6 +59,7 @@ import com.craftworks.music.data.repository.PlaylistRepository
 import com.craftworks.music.data.repository.RadioRepository
 import com.craftworks.music.data.repository.SongRepository
 import com.craftworks.music.data.repository.StarredRepository
+import com.craftworks.music.managers.DataRefreshManager
 import com.craftworks.music.managers.MediaProviderManager
 import com.craftworks.music.managers.TranscodeManager
 import com.craftworks.music.managers.settings.AppearanceSettingsManager
@@ -458,8 +460,19 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             }
 
             launch {
-                starredRepository.favoriteChanges.collect { (id, isFavorite) ->
+                DataRefreshManager.favoriteChanges.collect { (id, isFavorite) ->
                     updateFavorite(id, isFavorite)
+                }
+            }
+
+            launch {
+                DataRefreshManager.ratingChanges.collect { (id, rating) ->
+                    for (i in 0 until player.mediaItemCount) {
+                        val item = player.getMediaItemAt(i)
+                        if (item.mediaMetadata.id == id) {
+                            player.replaceMediaItem(i, item.setRating(rating))
+                        }
+                    }
                 }
             }
         }
@@ -565,18 +578,6 @@ class ChoraMediaLibraryService : MediaLibraryService() {
                 songRepository.setSongRating(id, newRating)
             }
 
-            val updatedItem = currentItem.buildUpon()
-                .setMediaMetadata(
-                    currentItem.mediaMetadata.buildUpon()
-                        .setUserRating(rating)
-                        .build()
-                )
-                .build()
-
-            val index = player.currentMediaItemIndex
-            if (player.currentMediaItem?.mediaMetadata?.id == id) {
-                player.replaceMediaItem(index, updatedItem)
-            }
             return super.onSetRating(session, controller, rating)
         }
 

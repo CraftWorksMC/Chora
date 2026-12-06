@@ -109,13 +109,13 @@ fun TvHorizontalSongCard(
             )
         },
         description = {
-            if (song.mediaMetadata.userRating == null)
+            if (song.mediaMetadata.overallRating == null)
                 return@WideCardContainer
 
             Row (
                 modifier = Modifier.padding(start = 16.dp)
             ) {
-                repeat((song.mediaMetadata.userRating as StarRating).starRating.toInt()) {
+                repeat((song.mediaMetadata.overallRating as StarRating).starRating.toInt()) {
                     Icon(
                         imageVector = Icons.Rounded.Star,
                         contentDescription = null,
