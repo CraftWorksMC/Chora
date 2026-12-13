@@ -1,12 +1,16 @@
 package com.craftworks.music.player
 
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.ui.util.fastFilter
+import androidx.core.content.ContextCompat
 import androidx.core.math.MathUtils.clamp
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
@@ -108,6 +112,7 @@ import kotlin.time.Duration.Companion.seconds
 class ChoraMediaLibraryService : MediaLibraryService() {
     //region Vars
     lateinit var player: Player
+    private var screenOffReceiver: BroadcastReceiver? = null
     var session: MediaLibrarySession? = null
 
     private var scrobbleJob: Job? = null
@@ -338,6 +343,17 @@ class ChoraMediaLibraryService : MediaLibraryService() {
 
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.shuffleModeEnabled = false
+
+        if (ScreenOffPolicy.pausesOnScreenOff(resources.configuration.uiMode)) {
+            // pause() unconditionally: while buffering, isPlaying is false but playback is about to start
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) = player.pause()
+            }
+            ContextCompat.registerReceiver(
+                this, receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            screenOffReceiver = receiver
+        }
 
         var playerScrobbled = false
 
@@ -844,6 +860,8 @@ class ChoraMediaLibraryService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        screenOffReceiver?.let { unregisterReceiver(it) }
+        screenOffReceiver = null
         saveState()
         session?.release()
         scrobbleJob?.cancel()
