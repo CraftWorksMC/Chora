@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import com.craftworks.music.data.model.AlbumArtistListSort
 import com.craftworks.music.data.model.LibraryType
+import com.craftworks.music.data.model.LoadError
 import com.craftworks.music.data.model.MediaModel
 import com.craftworks.music.data.model.MediaQuery
 import com.craftworks.music.data.model.SortOrder
+import com.craftworks.music.data.model.toLoadError
 import com.craftworks.music.data.repository.AlbumRepository
 import com.craftworks.music.data.repository.ArtistRepository
 import com.craftworks.music.data.repository.SongRepository
@@ -17,17 +19,24 @@ import com.craftworks.music.managers.settings.AppearanceSettingsManager
 import com.craftworks.music.managers.settings.LocalDataSettingsManager
 import com.craftworks.music.managers.settings.MiscSettingsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 class ArtistsScreenViewModel @Inject constructor(
@@ -52,7 +61,24 @@ class ArtistsScreenViewModel @Inject constructor(
     val artistAlbums: StateFlow<List<MediaItem>> = _artistAlbums.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val isLoading: StateFlow<Boolean> = _isLoading
+        .transformLatest { loading ->
+            if (!loading) {
+                emit(false)
+            } else {
+                delay(200.milliseconds)
+                emit(true)
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
+    private val _error = MutableStateFlow<LoadError?>(null)
+    val error: StateFlow<LoadError?> = _error.asStateFlow()
 
     private val _sortOrder = MutableStateFlow(SortOrder.ASC)
     val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
@@ -93,8 +119,9 @@ class ArtistsScreenViewModel @Inject constructor(
         getArtistsJob?.cancel()
 
         getArtistsJob = viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
             try {
-                _isLoading.value = true
                 _allArtists.value = artistRepository.getArtists(
                     MediaQuery.AlbumArtistListQuery(
                         sortBy = _sort.value,
@@ -104,8 +131,11 @@ class ArtistsScreenViewModel @Inject constructor(
                         favorite = if (_showFavoritesOnly.value) true else null
                     )
                 )
-            }
-            finally {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError()
+            } finally {
                 _isLoading.value = false
             }
         }
@@ -114,9 +144,11 @@ class ArtistsScreenViewModel @Inject constructor(
     fun getMoreArtists() {
         if (_isLoading.value || getArtistsJob?.isActive == true) return
 
+        _isLoading.value = true
+        _error.value = null
+
         getArtistsJob = viewModelScope.launch {
             try {
-                _isLoading.value = true
                 _allArtists.value += artistRepository.getArtists(
                     MediaQuery.AlbumArtistListQuery(
                         sortBy = _sort.value,
@@ -126,8 +158,11 @@ class ArtistsScreenViewModel @Inject constructor(
                         favorite = if (_showFavoritesOnly.value) true else null
                     )
                 )
-            }
-            finally {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError()
+            } finally {
                 _isLoading.value = false
             }
         }
@@ -144,10 +179,9 @@ class ArtistsScreenViewModel @Inject constructor(
             return
 
         searchJob?.cancel()
-
+        _isLoading.value = true
         searchJob = viewModelScope.launch {
             try {
-                _isLoading.value = true
                 _searchResults.value = artistRepository.getArtists(
                     MediaQuery.AlbumArtistListQuery(
                         sortBy = _sort.value,
@@ -157,8 +191,12 @@ class ArtistsScreenViewModel @Inject constructor(
                         searchTerm = query
                     )
                 )
-            }
-            finally {
+                _error.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError()
+            } finally {
                 _isLoading.value = false
             }
         }
@@ -170,10 +208,8 @@ class ArtistsScreenViewModel @Inject constructor(
 
         viewModelScope.launch {
             val loadingJob = launch {
-                delay(1000)
-                if (_artistAlbums.value.isEmpty()) {
-                    _isLoading.value = true
-                }
+                delay(1.seconds)
+                _isLoading.value = true
             }
             loadingJob.start()
             try {
@@ -194,8 +230,12 @@ class ArtistsScreenViewModel @Inject constructor(
                     biography = artistInfo?.biography,
                     similarArtists = artistInfo?.similarArtists ?: emptyList()
                 )
-            }
-            finally {
+                _error.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError()
+            } finally {
                 loadingJob.cancel()
                 _isLoading.value = false
             }
@@ -218,19 +258,37 @@ class ArtistsScreenViewModel @Inject constructor(
     }
     fun starArtist(id: String) {
         viewModelScope.launch {
-            starredRepository.starItem(listOf(id), LibraryType.ARTIST)
+            try {
+                starredRepository.starItem(listOf(id), LibraryType.ARTIST)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
     fun unstarArtist(id: String) {
         viewModelScope.launch {
-            starredRepository.unStarItem(listOf(id), LibraryType.ARTIST)
+            try {
+                starredRepository.unStarItem(listOf(id), LibraryType.ARTIST)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
     fun downloadArtist(songs: List<MediaItem>) {
         viewModelScope.launch {
-            val template = miscSettingsManager.downloadTemplateFlow.first()
-            songs.forEach { song ->
-                songRepository.downloadSong(song.mediaMetadata, template)
+            try {
+                val template = miscSettingsManager.downloadTemplateFlow.first()
+                songs.forEach { song ->
+                    songRepository.downloadSong(song.mediaMetadata, template)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
             }
         }
     }

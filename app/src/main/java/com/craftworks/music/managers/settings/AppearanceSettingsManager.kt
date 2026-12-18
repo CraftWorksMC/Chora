@@ -251,7 +251,7 @@ class AppearanceSettingsManager @Inject constructor(
     val nowPlayingLyricsAlignment: Flow<NowPlayingAlignment> =
         context.dataStore.data.map { preferences ->
             NowPlayingAlignment.valueOf(
-                preferences[NP_LYRICS_ALIGNMENT] ?: NowPlayingAlignment.CENTER.name
+                preferences[NP_LYRICS_ALIGNMENT] ?: NowPlayingAlignment.LEFT.name
             )
         }
 

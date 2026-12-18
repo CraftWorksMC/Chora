@@ -6,6 +6,7 @@
     <string name="action_save">Save</string>
     <string name="action_remove">Remove</string>
     <string name="action_reset">Reset</string>
+    <string name="action_retry">Retry</string>
     <string name="action_search">搜索</string>
     <string name="action_play">Play</string>
     <string name="action_shuffle">Shuffle</string>

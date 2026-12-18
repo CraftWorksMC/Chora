@@ -438,7 +438,7 @@ fun CreateMediaProviderDialog(
                                         catch (ex: Exception) {
                                             println(ex.message)
                                             println(ex.stackTrace)
-                                            errorMessage = "${ex.message}\n\n${ex.stackTrace}"
+                                            errorMessage = ex.message.toString()
                                             isError = true
                                         }
                                     }

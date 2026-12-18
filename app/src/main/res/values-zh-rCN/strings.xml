@@ -10,4 +10,6 @@
     <string name="nav_search">Search</string>
     <string name="source_local_folder">本地目录</string>
     <string name="label_separator">Separator</string>
+    <string name="error_network">Can\'t connect to the provider right now. Check your internet connection.</string>
+    <string name="error_unknown">Unknown error</string>
 </resources>

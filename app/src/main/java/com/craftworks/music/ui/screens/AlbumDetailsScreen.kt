@@ -74,13 +74,12 @@ import com.craftworks.music.ui.elements.ActionButtonType
 import com.craftworks.music.ui.elements.HorizontalSongCard
 import com.craftworks.music.ui.elements.SongListActionButtons
 import com.craftworks.music.ui.elements.dialogs.AddToPlaylist
+import com.craftworks.music.ui.elements.dialogs.ErrorDialog
 import com.craftworks.music.ui.elements.dialogs.dialogFocusable
 import com.craftworks.music.ui.viewmodels.AlbumDetailsViewModel
 import com.craftworks.music.utils.StringUtils
 import com.craftworks.music.utils.fadingEdge
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 @ExperimentalFoundationApi
@@ -94,7 +93,8 @@ fun AlbumDetails(
 ) {
     val imageFadingEdge = Brush.verticalGradient(listOf(Color.Red.copy(0.75f), Color.Transparent))
 
-    var showLoading by remember { mutableStateOf(false) }
+    val showLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
     val currentAlbum = viewModel.songsInAlbum.collectAsStateWithLifecycle().value
     val actionButtons = viewModel.actionButtons.collectAsStateWithLifecycle(emptyList()).value
     val showTrackNumbers by AppearanceSettingsManager(LocalContext.current).showTrackNumbersFlow.collectAsStateWithLifecycle(false)
@@ -104,12 +104,13 @@ fun AlbumDetails(
     val context = LocalContext.current
 
     LaunchedEffect(selectedAlbumId) {
-        showLoading = false
-
         viewModel.loadAlbumDetails(selectedAlbumId)
+    }
 
-        delay(500.milliseconds)
-        showLoading = true
+    ErrorDialog(
+        error = error
+    ) {
+        viewModel.loadAlbumDetails(selectedAlbumId)
     }
 
     // Loading spinner

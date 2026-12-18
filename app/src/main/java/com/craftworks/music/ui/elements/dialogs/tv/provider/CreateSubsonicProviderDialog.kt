@@ -164,6 +164,7 @@ fun CreateSubsonicProviderDialog(
                                             catch (ex: Exception) {
                                                 println(ex.message)
                                                 println(ex.stackTrace)
+                                                errorMessage = ex.message.toString()
                                                 isError = true
                                             }
                                         }
@@ -189,7 +190,7 @@ fun CreateSubsonicProviderDialog(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "Status: ${errorMessage}",
+                                        text = "Status: $errorMessage",
                                         fontWeight = FontWeight.Medium,
                                         fontSize = MaterialTheme.typography.bodyMedium.fontSize,
                                         color = MaterialTheme.colorScheme.onBackground,
@@ -331,7 +332,7 @@ fun CreateSubsonicProviderDialog(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "Status: ${errorMessage}",
+                                        text = "Status: $errorMessage",
                                         fontWeight = FontWeight.Medium,
                                         fontSize = MaterialTheme.typography.bodyMedium.fontSize,
                                         color = MaterialTheme.colorScheme.onBackground,
@@ -386,6 +387,7 @@ fun CreateSubsonicProviderDialog(
                                         catch (ex: Exception) {
                                             println(ex.message)
                                             println(ex.stackTrace)
+                                            errorMessage = ex.message.toString()
                                             isError = true
                                         }
                                     }

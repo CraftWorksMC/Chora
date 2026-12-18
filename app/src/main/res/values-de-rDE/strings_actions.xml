@@ -6,6 +6,7 @@
     <string name="action_save">Save</string>
     <string name="action_remove">Entfernen</string>
     <string name="action_reset">Zurücksetzen</string>
+    <string name="action_retry">Retry</string>
     <string name="action_search">Suchen</string>
     <string name="action_play">Wiedergabe</string>
     <string name="action_shuffle">Zufallswiedergabe</string>

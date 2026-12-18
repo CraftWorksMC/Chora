@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import com.craftworks.music.data.model.LibraryType
+import com.craftworks.music.data.model.LoadError
 import com.craftworks.music.data.model.MediaQuery
 import com.craftworks.music.data.model.PlaylistListSort
 import com.craftworks.music.data.model.SortOrder
@@ -13,6 +14,7 @@ import com.craftworks.music.data.model.getProvider
 import com.craftworks.music.data.model.id
 import com.craftworks.music.data.model.setFavorite
 import com.craftworks.music.data.model.setRating
+import com.craftworks.music.data.model.toLoadError
 import com.craftworks.music.data.repository.PlaylistRepository
 import com.craftworks.music.data.repository.SongRepository
 import com.craftworks.music.data.repository.StarredRepository
@@ -20,14 +22,21 @@ import com.craftworks.music.managers.DataRefreshManager
 import com.craftworks.music.managers.settings.AppearanceSettingsManager
 import com.craftworks.music.managers.settings.MiscSettingsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class PlaylistScreenViewModel @Inject constructor(
@@ -47,7 +56,24 @@ class PlaylistScreenViewModel @Inject constructor(
     val selectedPlaylistSongs: StateFlow<List<MediaItem>> = _selectedPlaylistSongs.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val isLoading: StateFlow<Boolean> = _isLoading
+        .transformLatest { loading ->
+            if (!loading) {
+                emit(false)
+            } else {
+                delay(200.milliseconds)
+                emit(true)
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
+    private val _error = MutableStateFlow<LoadError?>(null)
+    val error: StateFlow<LoadError?> = _error.asStateFlow()
 
     val actionButtons = appearanceSettingsManager.playlistDetailsButtons
 
@@ -94,21 +120,29 @@ class PlaylistScreenViewModel @Inject constructor(
     fun loadPlaylists() {
         viewModelScope.launch {
             _isLoading.value = true
-            _allPlaylists.value = playlistRepository.getPlaylists(
-                MediaQuery.PlaylistListQuery(
-                    PlaylistListSort.NAME,
-                    SortOrder.ASC,
-                    startIndex = 0
+            try {
+                _allPlaylists.value = playlistRepository.getPlaylists(
+                    MediaQuery.PlaylistListQuery(
+                        PlaylistListSort.NAME,
+                        SortOrder.ASC,
+                        startIndex = 0
+                    )
                 )
-            )
-            _isLoading.value = false
+                _error.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError()
+            } finally {
+                _isLoading.value = false
+            }
         }
     }
 
     fun loadPlaylistDetails(playlistId: String) {
-        _selectedPlaylistSongs.value = emptyList<MediaItem>()
+        _selectedPlaylistSongs.value = emptyList()
         _selectedPlaylist.value = _allPlaylists.value.first { it.mediaMetadata.id == playlistId}
-        fetchPlaylistDetails() // Fetch details when playlist is set
+        fetchPlaylistDetails()
     }
 
     suspend fun updatePlaylistsImages(context: Context) {
@@ -132,36 +166,59 @@ class PlaylistScreenViewModel @Inject constructor(
 
         viewModelScope.launch {
             val loadingJob = launch {
-                if (_selectedPlaylistSongs.value.isEmpty()) {
-                    _isLoading.value = true
-                }
+                delay(200.milliseconds)
+                _isLoading.value = true
             }
             loadingJob.start()
-            coroutineScope {
-                _selectedPlaylistSongs.value =
-                    async { playlistRepository.getPlaylistSongs(playlistId) }.await()
+            try {
+                coroutineScope {
+                    _selectedPlaylistSongs.value =
+                        async { playlistRepository.getPlaylistSongs(playlistId) }.await()
+                }
+                _error.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError()
+            } finally {
+                loadingJob.cancel()
+                _isLoading.value = false
             }
-            loadingJob.cancel()
-            _isLoading.value = false
         }
     }
 
     fun createPlaylist(name: String, songstoAdd: List<String>, context: Context) {
         viewModelScope.launch {
             _isLoading.value = true
-            playlistRepository.createPlaylist(name, "", songstoAdd, false)
-            DataRefreshManager.notifyDataSourcesChanged()
-            _isLoading.value = false
-            loadPlaylists()
+            _error.value = null
+            try {
+                playlistRepository.createPlaylist(name, "", songstoAdd, false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            } finally {
+                _isLoading.value = false
+                DataRefreshManager.notifyDataSourcesChanged()
+                loadPlaylists()
+            }
         }
     }
 
     fun addSongsToPlaylist(playlistId: String, songIds: List<String>) {
         viewModelScope.launch {
             _isLoading.value = true
-            playlistRepository.addSongsToPlaylist(playlistId, songIds)
-            _isLoading.value = false
-            loadPlaylists()
+            _error.value = null
+            try {
+                playlistRepository.addSongsToPlaylist(playlistId, songIds)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            } finally {
+                _isLoading.value = false
+                loadPlaylists()
+            }
         }
     }
 
@@ -172,19 +229,33 @@ class PlaylistScreenViewModel @Inject constructor(
                 return@launch
             }
 
-            playlistRepository.removeSongsFromPlaylist(playlistId, listOf(songId))
-
-            _selectedPlaylistSongs.value = _selectedPlaylistSongs.value.filter { it.mediaMetadata.id != songId }
+            try {
+                playlistRepository.removeSongsFromPlaylist(playlistId, listOf(songId))
+                _selectedPlaylistSongs.value = _selectedPlaylistSongs.value.filter { it.mediaMetadata.id != songId }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
 
     fun deletePlaylist(playlistId: String) {
         viewModelScope.launch {
             _isLoading.value = true
-            playlistRepository.deletePlaylist(playlistId)
-            DataRefreshManager.notifyDataSourcesChanged()
-            _isLoading.value = false
-            loadPlaylists()
+            try {
+                playlistRepository.deletePlaylist(playlistId)
+                DataRefreshManager.notifyDataSourcesChanged()
+                loadPlaylists()
+            }
+            catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
+            finally {
+                _isLoading.value = false
+            }
         }
     }
 
@@ -193,7 +264,14 @@ class PlaylistScreenViewModel @Inject constructor(
         rating: Int,
     ) {
         viewModelScope.launch {
-            songRepository.setSongRating(songId, rating)
+            try {
+                songRepository.setSongRating(songId, rating)
+            }
+            catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
 
@@ -202,28 +280,46 @@ class PlaylistScreenViewModel @Inject constructor(
         favorite: Boolean
     ) {
         viewModelScope.launch {
-            if (favorite)
-                starredRepository.starItem(listOf(songId), LibraryType.SONG)
-            else
-                starredRepository.unStarItem(listOf(songId), LibraryType.SONG)
+            try {
+                if (favorite)
+                    starredRepository.starItem(listOf(songId), LibraryType.SONG)
+                else
+                    starredRepository.unStarItem(listOf(songId), LibraryType.SONG)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
 
     fun downloadSong(song: MediaItem) {
         viewModelScope.launch {
-            songRepository.downloadSong(song.mediaMetadata, miscSettingsManager.downloadTemplateFlow.first())
+            try {
+                songRepository.downloadSong(song.mediaMetadata, miscSettingsManager.downloadTemplateFlow.first())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
 
     fun downloadPlaylist(songs: List<MediaItem>, playlistName: String) {
         viewModelScope.launch {
-            songs.forEachIndexed { index, song ->
-                songRepository.downloadSong(
-                    song.mediaMetadata,
-                    miscSettingsManager.playlistDownloadTemplateFlow.first(),
-                    playlistName,
-                    (index + 1).toString()
-                )
+            try {
+                songs.forEachIndexed { index, song ->
+                    songRepository.downloadSong(
+                        song.mediaMetadata,
+                        miscSettingsManager.playlistDownloadTemplateFlow.first(),
+                        playlistName,
+                        (index + 1).toString()
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
             }
         }
     }

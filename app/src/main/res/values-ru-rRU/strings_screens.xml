@@ -8,5 +8,6 @@
     <string name="home_settings">Настройки</string>
     <string name="artist_details_discography">Дискография</string>
     <string name="album_details_disc">Диск %s</string>
-    <string name="now_playing_lyrics_credit">Lyrics provided by %s</string>
+    <string name="now_playing_lyrics_credit">Субтитры Предоставлены От %s</string>
+    <string name="now_playing_lyrics_uploader_credit">Заявка От %s</string>
 </resources>

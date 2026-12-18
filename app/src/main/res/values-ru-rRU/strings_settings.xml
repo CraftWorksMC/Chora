@@ -2,79 +2,77 @@
 <resources>
     <string name="settings_appearance">Внешний вид</string>
     <string name="appearance_username">Никнейм</string>
-    <string name="appearance_theme">Theme</string>
-    <string name="theme_dark">Dark</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_system">System</string>
-    <string name="appearance_background_style">Background Style</string>
-    <string name="background_style_plain">Plain</string>
-    <string name="background_style_blur">Blurred</string>
-    <string name="background_style_anim">Animated</string>
-    <string name="appearance_screen_standby">Disable Screen Standby</string>
-    <string name="appearance_oled_mode">OLED Protection</string>
-    <string name="appearance_oled_protection_mode">OLED Protection Mode</string>
-    <string name="oled_protection_mode_off">Off</string>
-    <string name="oled_protection_mode_lyrics_only">Lyrics Only</string>
-    <string name="oled_protection_mode_minimal">Minimal</string>
+    <string name="appearance_theme">Тема</string>
+    <string name="theme_dark">Темная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_system">По Системе</string>
+    <string name="appearance_background_style">Задний Фон</string>
+    <string name="background_style_plain">Стандартный</string>
+    <string name="background_style_blur">Размытый</string>
+    <string name="background_style_anim">Анимированный</string>
+    <string name="appearance_screen_standby">Отключить Ожидание Экрана</string>
+    <string name="appearance_oled_mode">Защита OLED</string>
+    <string name="appearance_oled_protection_mode">Режим защиты OLED</string>
+    <string name="oled_protection_mode_off">Откл.</string>
+    <string name="oled_protection_mode_lyrics_only">Только Субтитры</string>
+    <string name="oled_protection_mode_minimal">Минимальная</string>
     <string name="appearance_navbar_items">Элементы Панели Навигации</string>
     <string name="appearance_home_items">Элементы Главной Страницы</string>
-    <string name="appearance_now_playing_title_alignment">Now Playing Title Alignment</string>
-    <string name="appearance_now_playing_lyrics_alignment">Now Playing Lyrics Alignment</string>
-    <string name="alignment_setting_left">Left</string>
-    <string name="alignment_setting_center">Center</string>
-    <string name="alignment_setting_right">Right</string>
+    <string name="appearance_now_playing_title_alignment">Расположение Окна С Текущим Треком</string>
+    <string name="appearance_now_playing_lyrics_alignment">Расположение Окна С Субтитрами Текущего Трека</string>
+    <string name="alignment_setting_left">Слева</string>
+    <string name="alignment_setting_center">В Центре</string>
+    <string name="alignment_setting_right">Справа</string>
     <string name="appearance_now_playing_lyrics_blur">Эффект Блюра Субтитров</string>
     <string name="appearance_lyrics_auto_scroll">Автоматически Скроллить Стандартные Субтитры</string>
     <string name="appearance_lyrics_recenter">Поставить По Центру После Скролла</string>
-    <string name="appearance_lyrics_word_bounce">Lyrics Word Bounce</string>
+    <string name="appearance_lyrics_word_bounce">Эффект Инерции Субтитров</string>
     <string name="appearance_lyrics_animation_speed">Скорость Анимации Субтитров</string>
     <string name="appearance_more_info">Показывать Дополнительную Информацию</string>
     <string name="appearance_provider_logo">Отображать Navidrome Лого На Главном Экране</string>
     <string name="appearance_refresh_animation">Показывать Анимацию Обновления</string>
     <string name="appearance_track_numbers_in_album_view">Показывать Номера Песен В Альбоме</string>
-    <string name="appearance_album_details_action_buttons">Album Details Buttons</string>
-    <string name="appearance_artist_details_action_buttons">Artist Details Buttons</string>
-    <string name="appearance_playlist_details_action_buttons">Playlist Details Buttons</string>
-    <string name="appearance_action_buttons_editor_title">Edit Buttons</string>
+    <string name="appearance_album_details_action_buttons">Кнопки Подробности Альбома</string>
+    <string name="appearance_artist_details_action_buttons">Кнопки Подробности Исполнителя</string>
+    <string name="appearance_playlist_details_action_buttons">Кнопки Подробности Плейлиста</string>
+    <string name="appearance_action_buttons_editor_title">Редактировать Кнопки</string>
     <string name="settings_media_providers">Медиа-провайдеры</string>
-    <string name="media_providers_media_source">Media Source</string>
-    <string name="add_media_provider_local_directory">Directory</string>
-    <string name="add_media_provider_server_url">Server URL</string>
-    <string name="add_media_provider_server_username">Username</string>
-    <string name="add_media_provider_server_password">Password</string>
-    <string name="add_media_provider_server_allow_self_signed_certs">Allow self-signed certs</string>
-    <string name="add_media_provider_login">Login</string>
-    <string name="settings_lyrics_providers">Lyrics Providers</string>
-    <string name="media_providers_lrclib_url">LRCLIB Url</string>
+    <string name="media_providers_media_source">Источник Трека</string>
+    <string name="add_media_provider_local_directory">Директория</string>
+    <string name="add_media_provider_server_url">Адрес Сервера</string>
+    <string name="add_media_provider_server_username">Никнейм</string>
+    <string name="add_media_provider_server_password">Пароль</string>
+    <string name="add_media_provider_server_allow_self_signed_certs">Разрешить самоподписанные SSL-сертификаты</string>
+    <string name="add_media_provider_login">Логин</string>
+    <string name="settings_lyrics_providers">Провайдеры Субтитров</string>
+    <string name="media_providers_lrclib_url">Адрес LRCLIB</string>
     <string name="settings_playback">Проигрывание</string>
     <string name="playback_max_bitrate">Максимальный Битрейт</string>
     <string name="playback_max_bitrate_wifi">Максимальный Битрейт (от WiFi)</string>
     <string name="playback_max_bitrate_mobile_data">Максимальный Битрейт (от Мобильного Интернета)</string>
     <string name="playback_transcoding_format">Формат Транскодирования</string>
-    <string name="playback_no_transcoding">No Transcoding</string>
-    <string name="playback_audio_offloading">Offload Audio</string>
+    <string name="playback_no_transcoding">Без Транскодирования</string>
+    <string name="playback_audio_offloading">Выгрузить аудио</string>
     <string name="playback_min_scrobble_percentage">Минимальный Процент Скробблинга (Отслеживание Музыки)</string>
-    <string name="settings_misc">Miscellaneous</string>
-    <string name="misc_download_template">Download Template</string>
-    <string name="misc_download_template_description">
-            {title} - Song title\n
-            {album} - Album title\n
-            {artist} - Song artist\n
-            {album_artist} - Album artist\n
-            {ext} - Extension\n
-            {track} - Track number\n
-            {disc} - Disc number
+    <string name="settings_misc">Прочее</string>
+    <string name="misc_download_template">Скачать Шаблон</string>
+    <string name="misc_download_template_description">            {title} - Название Песни\n
+            {album} - Название Альбома\n
+            {artist} - Исполнитель Песни\n
+            {album_artist} - Альбом Исполнителя\n
+            {ext} - Дополнение\n
+            {track} - Номер Песни\n
+            {disc} - Номер Диска
         </string>
-    <string name="misc_playlist_download_template">Playlist Download Template</string>
-    <string name="misc_playlist_download_template_description">
-            {title} - Song title\n
-            {album} - Album title\n
-            {artist} - Song artist\n
-            {album_artist} - Album artist\n
-            {ext} - Extension\n
-            {track} - Track number\n
-            {disc} - Disc number\n
-            {playlist} - Playlist title\n
-            {playlist_index} - Playlist track index
+    <string name="misc_playlist_download_template">Шаблон Загрузки Плейлиста</string>
+    <string name="misc_playlist_download_template_description">            {title} - Название Песни\n
+            {album} - Название Альбома\n
+            {artist} - Исполнитель Песни\n
+            {album_artist} - Альбом Исполнителя\n
+            {ext} - Дополнение\n
+            {track} - Номер Песни\n
+            {disc} - Номер Диска\n
+            {playlist} - Название Плейлиста\n
+            {playlist_index} - Индекс Песни Плейлиста
         </string>
 </resources>

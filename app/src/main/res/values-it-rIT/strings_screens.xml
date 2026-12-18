@@ -9,4 +9,5 @@
     <string name="artist_details_discography">Discografia</string>
     <string name="album_details_disc">Disco %s</string>
     <string name="now_playing_lyrics_credit">Testi forniti da %s</string>
+    <string name="now_playing_lyrics_uploader_credit">Inviato da %s</string>
 </resources>

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import com.craftworks.music.data.model.LibraryType
+import com.craftworks.music.data.model.LoadError
 import com.craftworks.music.data.model.id
 import com.craftworks.music.data.model.setFavorite
 import com.craftworks.music.data.model.setRating
+import com.craftworks.music.data.model.toLoadError
 import com.craftworks.music.data.repository.AlbumRepository
 import com.craftworks.music.data.repository.SongRepository
 import com.craftworks.music.data.repository.StarredRepository
@@ -14,12 +16,19 @@ import com.craftworks.music.managers.DataRefreshManager
 import com.craftworks.music.managers.settings.AppearanceSettingsManager
 import com.craftworks.music.managers.settings.MiscSettingsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class AlbumDetailsViewModel @Inject constructor(
@@ -33,7 +42,24 @@ class AlbumDetailsViewModel @Inject constructor(
     val songsInAlbum: StateFlow<List<MediaItem>> = _songsInAlbum.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val isLoading: StateFlow<Boolean> = _isLoading
+        .transformLatest { loading ->
+            if (!loading) {
+                emit(false)
+            } else {
+                delay(200.milliseconds)
+                emit(true)
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
+    private val _error = MutableStateFlow<LoadError?>(null)
+    val error: StateFlow<LoadError?> = _error.asStateFlow()
 
     val actionButtons = appearanceSettingsManager.albumDetailsButtons
 
@@ -70,27 +96,42 @@ class AlbumDetailsViewModel @Inject constructor(
 
     fun loadAlbumDetails(albumId: String) {
         viewModelScope.launch {
-            val loadingJob = launch {
-                if (_songsInAlbum.value.isEmpty()) {
-                    _isLoading.value = true
-                }
+            _isLoading.value = true
+
+            try {
+                _songsInAlbum.value = albumRepository.getAlbum(albumId) ?: listOf(MediaItem.EMPTY)
+
+                _error.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError()
+            } finally {
+                _isLoading.value = false
             }
-
-            _songsInAlbum.value = albumRepository.getAlbum(albumId) ?: listOf(MediaItem.EMPTY)
-
-            loadingJob.cancel()
-            _isLoading.value = false
         }
     }
 
     fun starAlbum(id: String) {
         viewModelScope.launch {
-            starredRepository.starItem(listOf(id), LibraryType.ALBUM)
+            try {
+                starredRepository.starItem(listOf(id), LibraryType.ALBUM)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
     fun unstarAlbum(id: String) {
         viewModelScope.launch {
-            starredRepository.unStarItem(listOf(id), LibraryType.ALBUM)
+            try {
+                starredRepository.unStarItem(listOf(id), LibraryType.ALBUM)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
 
@@ -99,7 +140,13 @@ class AlbumDetailsViewModel @Inject constructor(
         rating: Int,
     ) {
         viewModelScope.launch {
-            songRepository.setSongRating(songId, rating)
+            try {
+                songRepository.setSongRating(songId, rating)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
 
@@ -108,25 +155,47 @@ class AlbumDetailsViewModel @Inject constructor(
         favorite: Boolean
     ) {
         viewModelScope.launch {
-            if (favorite)
-                starredRepository.starItem(listOf(songId), LibraryType.SONG)
-            else
-                starredRepository.unStarItem(listOf(songId), LibraryType.SONG)
+            try {
+                if (favorite)
+                    starredRepository.starItem(listOf(songId), LibraryType.SONG)
+                else
+                    starredRepository.unStarItem(listOf(songId), LibraryType.SONG)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
 
     fun downloadSong(song: MediaItem) {
         viewModelScope.launch {
-            songRepository.downloadSong(song.mediaMetadata, miscSettingsManager.downloadTemplateFlow.first())
+            try {
+                songRepository.downloadSong(song.mediaMetadata, miscSettingsManager.downloadTemplateFlow.first())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
+            }
         }
     }
 
     fun downloadAlbum(songs: List<MediaItem>) {
         viewModelScope.launch {
-            val template = miscSettingsManager.downloadTemplateFlow.first()
-            songs.forEach { song ->
-                songRepository.downloadSong(song.mediaMetadata, template)
+            try {
+                val template = miscSettingsManager.downloadTemplateFlow.first()
+                songs.forEach { song ->
+                    songRepository.downloadSong(song.mediaMetadata, template)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toLoadError(isMinor = true)
             }
         }
+    }
+
+    private fun setIsLoading() {
+
     }
 }

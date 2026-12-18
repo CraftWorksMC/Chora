@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common -->
+    <string name="action_done">Fet</string>
+    <string name="action_close">Tanca</string>
+    <string name="action_save">Desa</string>
+    <string name="action_remove">Suprimeix</string>
+    <string name="action_reset">Restableix</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_search">Cerca</string>
+    <string name="action_play">Reprodueix</string>
+    <string name="action_shuffle">Reprodueix aleatòriament</string>
+    <string name="action_add">Afegeix</string>
+    <string name="action_add_to_queue">Afegeix a la cura</string>
+    <string name="action_play_next">Reprodueix següent</string>
+    <string name="action_add_to_playlist">Afegeix a la llista</string>
+    <string name="action_add_to_favorites">Afegeix a preferits</string>
+    <string name="action_remove_from_favorites">Suprimeix dels preferits</string>
+    <string name="action_set_rating">Valora</string>
+    <string name="action_next">Següent</string>
+    <string name="action_skip_for_now">Omet per ara</string>
+    <string name="action_download">Baixa</string>
+    <string name="action_more">Més</string>
+    <string name="action_add_radio">Afegeix una ràdio</string>
+    <string name="action_create_playlist">Crea una llista</string>
+    <string name="action_remove_from_playlist">Suprimeix de la llista</string>
+    <string name="button_toggle_favorites">Afegeix/elimina dels preferits</string>
+    <string name="button_toggle_sort_order">Inverteix l\'ordre</string>
+</resources>

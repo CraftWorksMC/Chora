@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_appearance">Aparença</string>
+    <string name="appearance_username">Nom</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="theme_dark">Fosc</string>
+    <string name="theme_light">Clar</string>
+    <string name="theme_system">Predeterminat del sistema</string>
+    <string name="appearance_background_style">Estil del fons</string>
+    <string name="background_style_plain">Sense efectes</string>
+    <string name="background_style_blur">Difuminat</string>
+    <string name="background_style_anim">Animat</string>
+    <string name="appearance_screen_standby">Impedeix l\'aturada de la pantalla</string>
+    <string name="appearance_oled_mode">Protecció OLED</string>
+    <string name="appearance_oled_protection_mode">Mode de protecció OLED</string>
+    <string name="oled_protection_mode_off">Apagat</string>
+    <string name="oled_protection_mode_lyrics_only">Lyrics Only</string>
+    <string name="oled_protection_mode_minimal">Minimal</string>
+    <string name="appearance_navbar_items">Elements de la barra de navegació</string>
+    <string name="appearance_home_items">Elements de la pantalla d\'inici</string>
+    <string name="appearance_now_playing_title_alignment">Alineació del títol al reproductor</string>
+    <string name="appearance_now_playing_lyrics_alignment">Alineació de la lletra al reproductor</string>
+    <string name="alignment_setting_left">A l\'esquerra</string>
+    <string name="alignment_setting_center">Al centre</string>
+    <string name="alignment_setting_right">A la dreta</string>
+    <string name="appearance_now_playing_lyrics_blur">Efecte de difuminació de la lletra</string>
+    <string name="appearance_lyrics_auto_scroll">Autoscroll Plain Lyrics</string>
+    <string name="appearance_lyrics_recenter">Recenter After Scroll</string>
+    <string name="appearance_lyrics_word_bounce">Lyrics Word Bounce</string>
+    <string name="appearance_lyrics_animation_speed">Lyrics Animation Speed</string>
+    <string name="appearance_more_info">Mostra més informació</string>
+    <string name="appearance_provider_logo">Mostra el logo del proveïdor</string>
+    <string name="appearance_refresh_animation"></string>
+    <string name="appearance_track_numbers_in_album_view">Mostra els números de pista a la vista d\'àlbum</string>
+    <string name="appearance_album_details_action_buttons">Album Details Buttons</string>
+    <string name="appearance_artist_details_action_buttons">Artist Details Buttons</string>
+    <string name="appearance_playlist_details_action_buttons">Playlist Details Buttons</string>
+    <string name="appearance_action_buttons_editor_title">Edit Buttons</string>
+    <string name="settings_media_providers">Proveïdors de contingut multimèdia</string>
+    <string name="media_providers_media_source">Recurs multimèdia</string>
+    <string name="add_media_provider_local_directory">Directori</string>
+    <string name="add_media_provider_server_url">URL del servidor</string>
+    <string name="add_media_provider_server_username">Nom d\'usuari</string>
+    <string name="add_media_provider_server_password">Contrasenya</string>
+    <string name="add_media_provider_server_allow_self_signed_certs">Permet certificats auto-signats</string>
+    <string name="add_media_provider_login">Inicia sessió</string>
+    <string name="settings_lyrics_providers">Proveïdors de lletres</string>
+    <string name="media_providers_lrclib_url">URL LRCLIB</string>
+    <string name="settings_playback">Reproducció</string>
+    <string name="playback_max_bitrate">Taxa de bits màxima</string>
+    <string name="playback_max_bitrate_wifi">Taxa de bits màxima (Wi-Fi)</string>
+    <string name="playback_max_bitrate_mobile_data">Taxa de bits màxima (Dades mòbils)</string>
+    <string name="playback_transcoding_format">Format de transcodificació</string>
+    <string name="playback_no_transcoding">Sense transcodificació</string>
+    <string name="playback_audio_offloading">Descàrrega d\'àudio</string>
+    <string name="playback_min_scrobble_percentage">Percentatge mínim d\'enviament</string>
+    <string name="settings_misc">Miscellaneous</string>
+    <string name="misc_download_template">Baixa la plantilla</string>
+    <string name="misc_download_template_description">
+            {title} - Títol de la cançó\n
+            {album} - Títol de l\'àlbum\n
+            {artist} - Artista de la cançó\n
+            {album_artist} - Artista de l\'àlbumt\n
+            {ext} - Extensió\n
+            {track} - Número de pista\n
+            {disc} - Número de disc
+        </string>
+    <string name="misc_playlist_download_template">Baixa la plantilla de la llista</string>
+    <string name="misc_playlist_download_template_description">
+            {title} - Títol de la cançó\n
+            {album} - Títol de l\'àlbum\n
+            {artist} - Artista de la cançó\n
+            {album_artist} - Artista de l\'àlbumt\n
+            {ext} - Extensió\n
+            {track} - Número de la pista\n
+            {disc} - Número del disc\n
+            {playlist} - Títol de la llista\n
+            {playlist_index} - Posició de la pista a la llista
+        </string>
+</resources>

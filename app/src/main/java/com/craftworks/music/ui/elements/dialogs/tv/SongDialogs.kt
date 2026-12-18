@@ -312,9 +312,12 @@ private fun AddSongToPlaylist(
 ) {
     val playlists by viewModel.allPlaylists.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
     Column(
         modifier = Modifier
-            .widthIn(max = 320.dp),
+            .widthIn(max = 320.dp)
+            .focusGroup()
+            .focusRestorer(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

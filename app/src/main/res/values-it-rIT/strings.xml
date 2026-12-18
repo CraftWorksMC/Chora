@@ -10,4 +10,6 @@
     <string name="nav_search">Cerca</string>
     <string name="source_local_folder">Cartella Locale</string>
     <string name="label_separator">Separatore</string>
+    <string name="error_network">Impossibile connettersi al provider in questo momento. Controlla la tua connessione internet.</string>
+    <string name="error_unknown">Errore sconosciuto</string>
 </resources>

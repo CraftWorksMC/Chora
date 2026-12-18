@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -36,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -80,6 +80,7 @@ import com.craftworks.music.managers.settings.AppearanceSettingsManager
 import com.craftworks.music.player.SongHelper
 import com.craftworks.music.ui.elements.AlbumRow
 import com.craftworks.music.ui.elements.RippleEffect
+import com.craftworks.music.ui.elements.dialogs.ErrorDialog
 import com.craftworks.music.ui.playing.dpToPx
 import com.craftworks.music.ui.viewmodels.HomeScreenViewModel
 import kotlinx.coroutines.launch
@@ -93,7 +94,7 @@ data class HomeItem(
     var enabled: Boolean = true
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
     navHostController: NavHostController = rememberNavController(),
@@ -109,13 +110,36 @@ fun HomeScreen(
     val mostPlayedAlbums by viewModel.mostPlayedAlbums.collectAsStateWithLifecycle()
     val shuffledAlbums by viewModel.shuffledAlbums.collectAsStateWithLifecycle()
 
-    val state = rememberPullToRefreshState()
+    val orderedHomeItems by settingsManager.homeItemsItemsFlow.collectAsState(
+        initial = listOf(
+            HomeItem(
+                "recently_played",
+                false
+            ),
+            HomeItem(
+                "recently_added",
+                false
+            ),
+            HomeItem(
+                "most_played",
+                false
+            ),
+            HomeItem(
+                "random_songs",
+                false
+            )
+        )
+    )
+
+    val pullState = rememberPullToRefreshState()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
 
     var showRipple by remember { mutableIntStateOf(0) }
     val rippleXOffset = LocalWindowInfo.current.containerSize.width / 2
 
-    val rippleYOffset = dpToPx(WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value.roundToInt())
+    val rippleYOffset =
+        dpToPx(WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value.roundToInt())
 
     val onRefresh: () -> Unit = {
         viewModel.loadHomeScreenData()
@@ -127,9 +151,16 @@ fun HomeScreen(
 
     PullToRefreshBox(
         modifier = Modifier,
-        state = state,
+        state = pullState,
         isRefreshing = isLoading,
-        onRefresh = onRefresh
+        onRefresh = onRefresh,
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = pullState,
+                isRefreshing = isLoading,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
     ) {
         Column(
             modifier = Modifier
@@ -140,23 +171,24 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .padding(
-                        top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+                        top = WindowInsets.safeDrawing.asPaddingValues()
+                            .calculateTopPadding()
                     )
             ) {
-                Row (Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     val username = settingsManager.usernameFlow.collectAsState("Username")
                     val showProviderLogo = currentProvider != null
 
                     if (showProviderLogo) ProviderLogo(currentProvider!!)
 
                     Text(
-                        text = stringResource(R.string.home_welcome,username.value),
+                        text = stringResource(R.string.home_welcome, username.value),
                         color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
                             .padding(start = 12.dp)
-                            //.offset(x = if (showProviderLogo) (-84).dp else 0.dp),
+                        //.offset(x = if (showProviderLogo) (-84).dp else 0.dp),
                     )
                 }
                 IconButton(
@@ -222,28 +254,6 @@ fun HomeScreen(
                 }
             }
 
-
-            val orderedHomeItems by settingsManager.homeItemsItemsFlow.collectAsState(
-                initial = listOf(
-                    HomeItem(
-                        "recently_played",
-                        false
-                    ),
-                    HomeItem(
-                        "recently_added",
-                        false
-                    ),
-                    HomeItem(
-                        "most_played",
-                        false
-                    ),
-                    HomeItem(
-                        "random_songs",
-                        false
-                    )
-                )
-            )
-
             orderedHomeItems.forEach { item ->
                 if (item.enabled) {
                     val albums = when (item.key) {
@@ -281,10 +291,16 @@ fun HomeScreen(
         color = MaterialTheme.colorScheme.surfaceVariant,
         key = showRipple
     )
+
+    ErrorDialog(
+        error = error,
+    ) {
+        viewModel.loadHomeScreenData()
+    }
 }
 
 @Composable
-fun ProviderLogo(provider: MediaProvider){
+fun ProviderLogo(provider: MediaProvider) {
     if (provider is LocalMediaProvider)
         return
 
@@ -339,7 +355,8 @@ fun ProviderLogo(provider: MediaProvider){
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-@Composable fun AlbumRow(
+@Composable
+fun AlbumRow(
     key: String,
     title: Int?,
     albums: List<MediaItem>,
@@ -371,7 +388,9 @@ fun ProviderLogo(provider: MediaProvider){
                     }
         ) {
             Text(
-                text = stringResource(title ?: androidx.media3.session.R.string.error_message_fallback),
+                text = stringResource(
+                    title ?: androidx.media3.session.R.string.error_message_fallback
+                ),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = MaterialTheme.typography.headlineSmall.fontSize
@@ -391,13 +410,19 @@ fun ProviderLogo(provider: MediaProvider){
         AlbumRow(
             albums,
             onAlbumSelected = { album ->
-                navHostController.navigate(Screen.AlbumDetails(album.mediaMetadata.id?:"", album.mediaMetadata.artworkUri.toString())) {
+                navHostController.navigate(
+                    Screen.AlbumDetails(
+                        album.mediaMetadata.id ?: "",
+                        album.mediaMetadata.artworkUri.toString()
+                    )
+                ) {
                     launchSingleTop = true
                 }
             },
             onPlay = { album ->
                 coroutineScope.launch {
-                    val mediaItems = viewModel.getAlbumSongs(album.mediaMetadata.extras?.getString("id") ?: "")
+                    val mediaItems =
+                        viewModel.getAlbumSongs(album.mediaMetadata.extras?.getString("id") ?: "")
                     if (mediaItems.isNotEmpty())
                         SongHelper.play(
                             mediaItems = mediaItems.subList(1, mediaItems.size),

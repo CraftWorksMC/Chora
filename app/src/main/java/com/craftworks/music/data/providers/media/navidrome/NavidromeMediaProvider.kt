@@ -192,7 +192,7 @@ class NavidromeMediaProvider : SubsonicMediaProvider() {
             }
 
             install(HttpTimeout) {
-                requestTimeoutMillis = 60000
+                requestTimeoutMillis = 6000
             }
 
             engine {
@@ -214,6 +214,8 @@ class NavidromeMediaProvider : SubsonicMediaProvider() {
                     }
                 }
             }
+
+            expectSuccess = true
         }.apply {
             plugin(HttpSend).intercept { request ->
                 val originalCall = execute(request)

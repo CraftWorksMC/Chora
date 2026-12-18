@@ -1,6 +1,7 @@
 package com.craftworks.music.ui.elements.tv
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +33,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.craftworks.music.R
+import com.craftworks.music.data.model.favorite
 import com.craftworks.music.data.model.id
 
 @Preview(showBackground = true, device = "id:tv_1080p")
@@ -85,7 +88,8 @@ fun TvHorizontalSongCard(
         },
         title = {
             Row (
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = song.mediaMetadata.title.toString(),
@@ -96,8 +100,19 @@ fun TvHorizontalSongCard(
                 if (song.mediaMetadata.extras?.getBoolean(METADATA_KEY_IS_EXPLICIT) == true)
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.rounded_explicit_24),
-                        contentDescription = "Explicit"
+                        contentDescription = "Explicit",
+                        tint = MaterialTheme.colorScheme.onBackground.copy(0.5f),
+                        modifier = Modifier.size(16.dp)
                     )
+
+                if (song.mediaMetadata.favorite == true) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.round_favorite_24),
+                        contentDescription = stringResource(R.string.sort_by_favorite),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
         },
         subtitle = {

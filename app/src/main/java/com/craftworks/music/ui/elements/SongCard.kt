@@ -157,7 +157,7 @@ fun HorizontalSongCard(
             ) {
                 Row (
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         text = song.mediaMetadata.title.toString(),
@@ -175,7 +175,7 @@ fun HorizontalSongCard(
                             modifier = Modifier.size(16.dp)
                         )
 
-                    if (song.mediaMetadata.favorite == true && (song.mediaMetadata.overallRating as StarRating).starRating <= 0) {
+                    if (song.mediaMetadata.favorite == true) {
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.round_favorite_24),
                             contentDescription = stringResource(R.string.sort_by_favorite),
@@ -196,20 +196,6 @@ fun HorizontalSongCard(
 
                 if ((song.mediaMetadata.overallRating as StarRating).starRating > 0) {
                     Row {
-                        if (song.mediaMetadata.favorite == true) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.round_favorite_24),
-                                contentDescription = stringResource(R.string.sort_by_favorite),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = " • ",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onBackground.copy(0.75f)
-                            )
-                        }
-
                         repeat((song.mediaMetadata.overallRating as StarRating).starRating.toInt()) {
                             Icon(
                                 imageVector = Icons.Rounded.Star,

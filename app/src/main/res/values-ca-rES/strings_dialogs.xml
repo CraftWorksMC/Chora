@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_no_provider_splash">Encara no heu afegit cap proveïdor multimèdia. Afegiu-ne un ara per a començar a escoltar música!</string>
+    <string name="onboarding_all_done">Tot a punt! Ja podeu començar a escoltar música!</string>
+    <string name="onboarding_lets_go">Som-hi!</string>
+    <string name="radio_add_internet_radio">Afegeix una ràdio d\'internet</string>
+    <string name="radio_modify_internet_radio">Modifica %s</string>
+    <string name="label_radio_name">Nom de la ràdio</string>
+    <string name="label_radio_url">URL de la ràdio</string>
+    <string name="label_radio_homepage">URL del lloc web de la ràdio</string>
+    <string name="button_new_playlist">Llista nova</string>
+    <string name="playlist_delete_playlist">Suprimeix la llista</string>
+    <string name="delete_playlist_are_you_sure">Esteu segur que voleu suprimir aquesta llista?</string>
+    <string name="add_to_playlist_title">Afegeix &lt;i&gt;%s&lt;/i&gt; a la llista</string>
+    <string name="add_to_playlist_songs">%s cançons</string>
+    <string name="new_playlist_playlist_name">Nom de la llista</string>
+    <string name="button_sort_by">Ordena per</string>
+    <string name="sort_by_album">Àlbum</string>
+    <string name="sort_by_album_artist">Artista de l’àlbum</string>
+    <string name="sort_by_album_count">Nombre d\'àlbums</string>
+    <string name="sort_by_artist">Artista</string>
+    <string name="sort_by_bpm">BPM</string>
+    <string name="sort_by_channels">Canals</string>
+    <string name="sort_by_comment">Comentari</string>
+    <string name="sort_by_duration">Durada</string>
+    <string name="sort_by_explicit_status">Explícit</string>
+    <string name="sort_by_favorite">Preferit</string>
+    <string name="sort_by_genre">Gènere</string>
+    <string name="sort_by_id">ID</string>
+    <string name="sort_by_name">Títol</string>
+    <string name="sort_by_play_count">Nombre de reproduccions</string>
+    <string name="sort_by_random">Aleatori</string>
+    <string name="sort_by_rating">Valoració</string>
+    <string name="sort_by_recently_added">Afegits recentment</string>
+    <string name="sort_by_recently_played">Reproduïts recentment</string>
+    <string name="sort_by_release_date">Data de publicació</string>
+    <string name="sort_by_song_count">Nombre de cançons</string>
+    <string name="sort_by_year">Any</string>
+    <string name="notification_download_name">Notificacions de baixades</string>
+    <string name="notification_download_desc">Notificacions de l\'estat de les baixades</string>
+    <string name="now_playing_set_sleep_timer">Defineix el temporitzador d\'aturada</string>
+</resources>

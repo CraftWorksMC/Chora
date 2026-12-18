@@ -176,7 +176,7 @@ open class SubsonicMediaProvider : MediaProvider() {
             }
 
             install(HttpTimeout) {
-                requestTimeoutMillis = 60000
+                requestTimeoutMillis = 6000
             }
 
             engine {
@@ -198,6 +198,7 @@ open class SubsonicMediaProvider : MediaProvider() {
                     }
                 }
             }
+            expectSuccess = true
         }
 
         Ktorfit.Builder()
@@ -235,23 +236,22 @@ open class SubsonicMediaProvider : MediaProvider() {
         _salt = StringUtils.generateSalt(8)
         _token = StringUtils.md5Hash(providerData.password + _salt)
 
-        try {
-            val response = service.ping()
+        val response = service.ping()
 
-            val finalUrl = response.call.request.url.toString().substringBefore("rest/ping.view")
-            val res = response.body<SubsonicResponse>()
+        val finalUrl = response.call.request.url.toString().substringBefore("rest/ping.view")
+        val res = response.body<SubsonicResponse>()
 
-            return AuthenticationResponse(
-                endpointUrl = finalUrl,
-                isAdmin = res.subsonicResponse.user?.adminRole ?: false,
-                providerType = when (res.subsonicResponse.type) {
-                    "navidrome" -> ProviderType.NAVIDROME
-                    else -> ProviderType.SUBSONIC
-                }
-            )
-        } catch (e: Exception) {
-            throw Exception("Failed to ping provider", e)
-        }
+        if (res.subsonicResponse.error != null)
+            throw Exception(res.subsonicResponse.error.message)
+
+        return AuthenticationResponse(
+            endpointUrl = finalUrl,
+            isAdmin = res.subsonicResponse.user?.adminRole ?: false,
+            providerType = when (res.subsonicResponse.type) {
+                "navidrome" -> ProviderType.NAVIDROME
+                else -> ProviderType.SUBSONIC
+            }
+        )
     }
 
     override suspend fun createFavorite(
@@ -365,12 +365,7 @@ open class SubsonicMediaProvider : MediaProvider() {
     }
 
     override suspend fun getAlbumDetail(id: String): MediaModel.Album {
-        try {
-            return service.getAlbum(id).subsonicResponse.album!!.toMediaModel(this.id)
-        }
-        catch (e: Exception) {
-            throw Exception("Failed to get album", e)
-        }
+        return service.getAlbum(id).subsonicResponse.album!!.toMediaModel(this.id)
     }
 
     override suspend fun getAlbumInfo(id: String): AlbumInfo {
@@ -380,20 +375,16 @@ open class SubsonicMediaProvider : MediaProvider() {
     override suspend fun getAlbumList(query: MediaQuery.AlbumListQuery): List<MediaModel.Album> {
         println("GETTING ALBUM LIST")
         if (!query.searchTerm.isNullOrBlank()) {
-            val res = try {
-                service.search3(
-                    albumCount = query.limit ?: 20,
-                    albumOffset = query.startIndex,
-                    artistCount = 0,
-                    artistOffset = 0,
-                    musicFolderId = query.musicFolderId?.map { it.toInt() } ?: data.libraries.filter { it.second }.map { it.first.id.toInt() },
-                    query = query.searchTerm,
-                    songCount = 0,
-                    songOffset = 0
-                )
-            } catch (e: Exception) {
-                throw Exception("Failed to get album list", e)
-            }
+            val res = service.search3(
+                albumCount = query.limit ?: 20,
+                albumOffset = query.startIndex,
+                artistCount = 0,
+                artistOffset = 0,
+                musicFolderId = query.musicFolderId?.map { it.toInt() } ?: data.libraries.filter { it.second }.map { it.first.id.toInt() },
+                query = query.searchTerm,
+                songCount = 0,
+                songOffset = 0
+            )
 
             return res.subsonicResponse.searchResult3?.album?.map { it.toMediaModel(this.id) } ?: emptyList()
         }
@@ -427,19 +418,15 @@ open class SubsonicMediaProvider : MediaProvider() {
         if (query.favorite == true)
             type = "starred"
 
-        val res = try {
-            service.getAlbumList(
-                type = type,
-                size = query.limit,
-                offset = query.startIndex,
-                fromYear = fromYear,
-                toYear = toYear,
-                genre = query.genreIds?.firstOrNull(),
-                musicFolderId = query.musicFolderId?.map { it.toInt() } ?: data.libraries.filter { it.second }.map { it.first.id.toInt() },
-            )
-        } catch (e: Exception) {
-            throw Exception("Failed to get album list", e)
-        }
+        val res = service.getAlbumList(
+            type = type,
+            size = query.limit,
+            offset = query.startIndex,
+            fromYear = fromYear,
+            toYear = toYear,
+            genre = query.genreIds?.firstOrNull(),
+            musicFolderId = query.musicFolderId?.map { it.toInt() } ?: data.libraries.filter { it.second }.map { it.first.id.toInt() },
+        )
 
         return res.subsonicResponse.albumList2?.album?.map { it.toMediaModel(this.id) } ?: emptyList()
     }
@@ -519,11 +506,7 @@ open class SubsonicMediaProvider : MediaProvider() {
     }
 
     override suspend fun getMusicFolderList(): List<MusicFolder> {
-        val res = try {
-            service.getMusicFolderList()
-        } catch (e: Exception) {
-            throw Exception("Failed to get music folders", e)
-        }
+        val res = service.getMusicFolderList()
 
         return res.subsonicResponse.musicFolders?.musicFolder?.map {
             MusicFolder(
@@ -706,7 +689,7 @@ open class SubsonicMediaProvider : MediaProvider() {
     override suspend fun ping(): Boolean {
         return try {
             service.ping().body<SubsonicResponse>().subsonicResponse.openSubsonic == true
-        } catch (ex: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -746,12 +729,7 @@ open class SubsonicMediaProvider : MediaProvider() {
         event: ScrobbleEvent?,
         position: Int?
     ) {
-        try {
-            service.scrobble(id, position, submission)
-        }
-        catch (e: Exception) {
-            throw Exception("Failed to scrobble", e)
-        }
+        service.scrobble(id, position, submission)
     }
 
     override suspend fun search(query: MediaQuery.SearchQuery): SearchResponse {

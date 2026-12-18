@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Inici</string>
+    <string name="nav_songs">Cançons</string>
+    <string name="nav_albums">Àlbums</string>
+    <string name="nav_artists">Artistes</string>
+    <string name="nav_radios">Ràdios</string>
+    <string name="nav_playlists">Llistes</string>
+    <string name="nav_playing">S\'està reproduint</string>
+    <string name="nav_search">Cerca</string>
+    <string name="source_local_folder">Carpeta local</string>
+    <string name="label_separator">Separador</string>
+    <string name="error_network">Can\'t connect to the provider right now. Check your internet connection.</string>
+    <string name="error_unknown">Unknown error</string>
+</resources>
