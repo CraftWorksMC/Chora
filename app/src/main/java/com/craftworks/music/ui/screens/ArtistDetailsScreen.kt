@@ -270,7 +270,7 @@ fun ArtistDetails(
                                             val allArtistSongsList = getArtistSongs()
 
                                             mediaController?.shuffleModeEnabled = true
-                                            val random = allArtistSongsList.indices.random()
+                                            val random = allArtistSongsList.indices.randomOrNull() ?: return@launch
                                             SongHelper.play(
                                                 allArtistSongsList,
                                                 random,

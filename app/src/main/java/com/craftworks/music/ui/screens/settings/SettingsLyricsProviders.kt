@@ -35,8 +35,10 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,7 +77,7 @@ fun S_LyricsProviderScreen(navHostController: NavHostController = rememberNavCon
                         onClick = {
                             navHostController.popBackStack()
                         },
-                        modifier = Modifier.size(56.dp, 70.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -145,6 +147,25 @@ fun S_LyricsProviderScreen(navHostController: NavHostController = rememberNavCon
                             ),
                             onEditClick = {
                                 showEditLrcLibUrl = true
+                            }
+                        )
+                    }
+                }
+                item {
+                    val filterAi by settingsManager.filterAiSyncFlow.collectAsStateWithLifecycle(false)
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                    ) {
+                        SettingsSwitch(
+                            filterAi,
+                            stringResource(R.string.lyrics_filter_ai_sync),
+                            ImageVector.vectorResource(R.drawable.rounded_robot_2_24),
+                            toggleEvent = {
+                                coroutineScope.launch {
+                                    settingsManager.setFilterAiSync(!filterAi)
+                                }
                             }
                         )
                     }

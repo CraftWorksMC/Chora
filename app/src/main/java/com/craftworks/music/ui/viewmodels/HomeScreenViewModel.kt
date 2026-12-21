@@ -128,7 +128,7 @@ class HomeScreenViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _error.value = e.toLoadError(true)
+                _error.value = e.toLoadError()
             } finally {
                 _isLoading.value = false
             }

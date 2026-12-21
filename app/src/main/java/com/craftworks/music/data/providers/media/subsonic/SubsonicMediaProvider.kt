@@ -364,8 +364,8 @@ open class SubsonicMediaProvider : MediaProvider() {
         )
     }
 
-    override suspend fun getAlbumDetail(id: String): MediaModel.Album {
-        return service.getAlbum(id).subsonicResponse.album!!.toMediaModel(this.id)
+    override suspend fun getAlbumDetail(id: String): MediaModel.Album? {
+        return service.getAlbum(id).subsonicResponse.album?.toMediaModel(this.id)
     }
 
     override suspend fun getAlbumInfo(id: String): AlbumInfo {

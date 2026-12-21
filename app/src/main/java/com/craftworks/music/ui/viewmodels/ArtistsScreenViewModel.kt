@@ -213,7 +213,15 @@ class ArtistsScreenViewModel @Inject constructor(
             }
             loadingJob.start()
             try {
-                val infoDeferred = async { artistRepository.getArtistInfo(artistId) }
+                val infoDeferred = async {
+                    try {
+                        artistRepository.getArtistInfo(artistId)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
 
                 val artistDetail = artistRepository.getArtistDetail(artistId)
 

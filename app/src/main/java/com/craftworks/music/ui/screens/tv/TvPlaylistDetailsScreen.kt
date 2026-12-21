@@ -211,7 +211,7 @@ fun TvPlaylistDetails(
                         onClick = {
                             mediaController?.shuffleModeEnabled = true
                             coroutineScope.launch {
-                                val random = playlistSongs.indices.random()
+                                val random = playlistSongs.indices.randomOrNull() ?: return@launch
                                 SongHelper.play(
                                     playlistSongs,
                                     random,

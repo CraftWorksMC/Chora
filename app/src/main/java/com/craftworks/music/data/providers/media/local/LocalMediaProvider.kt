@@ -209,7 +209,7 @@ class LocalMediaProvider(var providerData: LocalProviderData) : MediaProvider() 
         return LocalUtils.getLocalAlbumArtists(appContext, id, query.musicFolderId?:data.libraries.filter { it.second }.map { it.first.name })
     }
 
-    override suspend fun getAlbumDetail(id: String): MediaModel.Album {
+    override suspend fun getAlbumDetail(id: String): MediaModel.Album? {
         Log.d(TAG, "Getting album data for id $id")
 
         val albumWithSongs: MediaModel.Album

@@ -83,7 +83,7 @@ abstract class MediaProvider {
     abstract suspend fun getAlbumArtistDetail(id: String): AlbumArtistDetailResponse
     abstract suspend fun getAlbumArtistInfo(id: String, limit: Int? = null): AlbumArtistInfo?
     abstract suspend fun getAlbumArtistList(query: MediaQuery.AlbumArtistListQuery): List<MediaModel.Artist>
-    abstract suspend fun getAlbumDetail(id: String): MediaModel.Album
+    abstract suspend fun getAlbumDetail(id: String): MediaModel.Album?
     abstract suspend fun getAlbumInfo(id: String): AlbumInfo
     abstract suspend fun getAlbumList(query: MediaQuery.AlbumListQuery): List<MediaModel.Album>
     abstract suspend fun getAlbumRadio(albumId: String, count: Int? = null): List<MediaModel.Song>

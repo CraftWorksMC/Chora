@@ -25,6 +25,7 @@ class MediaProviderSettingsManager @Inject constructor(
         private val LRCLIB_LYRICS = booleanPreferencesKey("lrclib_lyrics_enabled")
         private val NETEASE_LYRICS = booleanPreferencesKey("netease_lyrics_enabled")
         private val LYRIC_PROVIDERS = stringPreferencesKey("lyric_providers")
+        private val FILTER_AI_SYNC = booleanPreferencesKey("filter_ai_sync")
     }
 
     val lrcLibEndpointFlow: Flow<String> = context.dataStore.data.map {
@@ -69,6 +70,18 @@ class MediaProviderSettingsManager @Inject constructor(
         withContext(NonCancellable) {
             context.dataStore.edit { preferences ->
                 preferences[LYRIC_PROVIDERS] = Json.encodeToString(providers)
+            }
+        }
+    }
+
+    val filterAiSyncFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[FILTER_AI_SYNC] ?: true
+    }
+
+    suspend fun setFilterAiSync(filter: Boolean) {
+        withContext(NonCancellable) {
+            context.dataStore.edit { preferences ->
+                preferences[FILTER_AI_SYNC] = filter
             }
         }
     }

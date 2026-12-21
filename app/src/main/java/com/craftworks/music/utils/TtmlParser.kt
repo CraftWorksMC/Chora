@@ -27,15 +27,18 @@ private class Group(val role: LyricsRole) {
 fun parseTtml(ttml: String, source: LyricSource): Lyrics {
     return ttml.konsumeXml().use { k ->
         var syncType = SyncType.NONE
+        var aiSynced = false
         val lines = mutableListOf<LyricsLine>()
         val agents = mutableListOf<LyricsAgent>()
         k.child("tt") {
-            syncType = when (attributes.getValueOrNull("timing", iTunesNs) ?:
-            attributes.getValueOrNull("timing", lrcNs)) {
+            syncType = when (attributes.getValueOrNull("timing", iTunesNs)
+                ?: attributes.getValueOrNull("timing", lrcNs)) {
                 "Word" -> SyncType.WORD
                 "Line" -> SyncType.LINE
                 else -> SyncType.NONE
             }
+            aiSynced = attributes.getValueOrNull("byModel", lrcNs) == "true"
+
             child("head") {
                 child("metadata") {
                     allChildrenAutoIgnore("agent") {
@@ -76,6 +79,7 @@ fun parseTtml(ttml: String, source: LyricSource): Lyrics {
         Lyrics(
             syncType = syncType,
             source = source,
+            aiSynced = aiSynced,
             lines = newLines.toList(),
             agents = agents
         )

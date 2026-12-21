@@ -48,6 +48,7 @@
             <string name="add_media_provider_login">Login</string>
     <string name="settings_lyrics_providers">Lyrics Providers</string>
         <string name="media_providers_lrclib_url">LRCLIB Url</string>
+        <string name="lyrics_filter_ai_sync">Filter AI synced lyrics</string>
     <string name="settings_playback">Playback</string>
         // Transcoding
         <string name="playback_max_bitrate">Max Bitrate</string>

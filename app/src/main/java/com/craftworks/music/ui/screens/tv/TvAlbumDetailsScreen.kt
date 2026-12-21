@@ -251,7 +251,9 @@ fun TvAlbumDetails(
                         onClick = {
                             mediaController?.shuffleModeEnabled = true
                             coroutineScope.launch {
-                                val random = currentAlbum.subList(1, currentAlbum.size).indices.random()
+                                if (currentAlbum.isEmpty()) return@launch
+                                val random = currentAlbum.subList(1, currentAlbum.size)
+                                    .indices.randomOrNull() ?: return@launch
                                 SongHelper.play(
                                     currentAlbum.subList(1, currentAlbum.size),
                                     random,

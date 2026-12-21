@@ -65,7 +65,7 @@ fun SettingsSwitch(
             contentDescription = "Settings Icon",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .padding(start = 20.dp, end = 16.dp)
+                .padding(horizontal = 16.dp)
                 .size(32.dp)
         )
         Text(
@@ -122,7 +122,7 @@ fun SettingsDialogButton(
             else
                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier
-                .padding(start = 20.dp, end = 16.dp)
+                .padding(horizontal = 16.dp)
                 .size(32.dp)
         )
         Column(

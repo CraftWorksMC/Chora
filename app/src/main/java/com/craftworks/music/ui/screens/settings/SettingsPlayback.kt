@@ -78,7 +78,7 @@ fun S_PlaybackScreen(navHostController: NavHostController = rememberNavControlle
                         onClick = {
                             navHostController.popBackStack()
                         },
-                        modifier = Modifier.size(56.dp, 70.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,

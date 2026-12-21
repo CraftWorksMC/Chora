@@ -265,7 +265,7 @@ fun AlbumDetails(
                                             val random = currentAlbum.subList(
                                                 1,
                                                 currentAlbum.size
-                                            ).indices.random()
+                                            ).indices.randomOrNull() ?: return@launch
                                             SongHelper.play(
                                                 currentAlbum.subList(
                                                     1,

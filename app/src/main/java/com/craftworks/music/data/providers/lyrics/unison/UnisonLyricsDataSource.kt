@@ -153,7 +153,15 @@ class UnisonLyricsDataSource @Inject constructor(
             )
 
             when (data.format) {
-                "ttml" -> return@withContext parseTtml(data.lyrics, LyricSource.UNISON).copy(credit = credit)
+                "ttml" -> {
+                    val syncType = when (data.syncType) {
+                        "richsync" -> SyncType.WORD
+                        "linesync" -> SyncType.LINE
+                        else -> SyncType.NONE
+                    }
+
+                    return@withContext parseTtml(data.lyrics, LyricSource.UNISON).copy(credit = credit, syncType = syncType)
+                }
                 "lrc" -> {
                     val lines = mutableListOf<LyricsLine>()
 

@@ -194,8 +194,4 @@ class AlbumDetailsViewModel @Inject constructor(
             }
         }
     }
-
-    private fun setIsLoading() {
-
-    }
 }

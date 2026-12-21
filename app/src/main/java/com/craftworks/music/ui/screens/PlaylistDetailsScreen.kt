@@ -240,7 +240,7 @@ fun PlaylistDetails(
                                     ActionButtonType.SHUFFLE to {
                                         mediaController?.shuffleModeEnabled = true
                                         coroutineScope.launch {
-                                            val random = playlistSongs.indices.random()
+                                            val random = playlistSongs.indices.randomOrNull() ?: return@launch
                                             SongHelper.play(playlistSongs, random, mediaController)
                                         }
                                     },

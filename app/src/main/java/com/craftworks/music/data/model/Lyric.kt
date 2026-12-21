@@ -54,6 +54,7 @@ data class Lyrics(
     val syncType: SyncType,
     val source: LyricSource,
     val credit: LyricSourceCredit? = null,
+    val aiSynced: Boolean = false,
     val lines: List<LyricsLine>,
     val agents: List<LyricsAgent> = emptyList()
 )
@@ -151,6 +152,7 @@ data class UnisonLyricsData(
     val videoId: String,
     val lyrics: String? = null,
     val format: String,
+    val syncType: String,
     val submitter: UnisonSubmitter,
     val matchScore: Double? = null,
 )
