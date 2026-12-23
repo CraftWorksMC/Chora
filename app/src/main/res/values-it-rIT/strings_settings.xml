@@ -46,6 +46,7 @@
     <string name="add_media_provider_login">Login</string>
     <string name="settings_lyrics_providers">Fonti Testi</string>
     <string name="media_providers_lrclib_url">Url LRCLIB</string>
+    <string name="lyrics_filter_ai_sync">Ignora testi sincronizzati dall\'AI</string>
     <string name="settings_playback">Riproduzione</string>
     <string name="playback_max_bitrate">Bitrate massimo</string>
     <string name="playback_max_bitrate_wifi">Bitrate massimo (Wi-Fi)</string>
