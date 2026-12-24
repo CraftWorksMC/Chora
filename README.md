@@ -12,16 +12,15 @@ height="80">](https://f-droid.org/packages/com.craftworks.music/)
 
 ## Features
 
-- Subsonic/Navidrome support.
-- Android Auto.
-- Android TV.
-- Material 3 UI.
-- Download songs and albums from server.
-- Internet Radio.
-- Word Synced, Line Synced And Unsynced Lyrics. [From lrclib.net or self-hosted instance and NetEase]
-- Navidrome and Local playlists.
-- Multiple Navidrome libraries.
-- Transcoding.
+- Subsonic/Navidrome support
+- Android Auto
+- Android TV
+- Material 3 UI
+- Download songs and albums from Navidrome
+- Internet Radio
+- Word Synced, Line Synced And Unsynced Lyrics [From lrclib, unison, lrc.red, netease or the provider]
+- Multiple Navidrome libraries
+- Transcoding
 
 ## Roadmap
 

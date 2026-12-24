@@ -499,17 +499,17 @@ data class SubsonicStructuredLyrics(
                     val lyrics = group.map { cLine ->
                         val isBg = cLine.agentId?.startsWith("__nd_bg__") == true ||
                                 agents?.find { it.id == cLine.agentId }?.role == "bg"
-                        val lineBytes = if (isBg) {
-                            cLine.value.removeSurrounding("(", ")").trim()
-                        } else {
-                            cLine.value
-                        }.toByteArray(Charsets.UTF_8)
+                        val lineBytes = cLine.value.toByteArray(Charsets.UTF_8)
                         val words = cLine.cue.mapIndexed { index, cue ->
                             val cueByteEnd = cLine.cue.getOrNull(index + 1)?.byteStart?.minus(1) ?: (lineBytes.size - 1)
                             val safeByteStart = cue.byteStart.coerceIn(0, lineBytes.size)
                             val safeByteEnd = cueByteEnd.coerceIn(safeByteStart, lineBytes.size - 1)
+                            var word = String(lineBytes.sliceArray(safeByteStart..safeByteEnd), Charsets.UTF_8)
+                            if (isBg) {
+                                word = word.removePrefix("(").removeSuffix(")")
+                            }
                             SyncedWord(
-                                text = String(lineBytes.sliceArray(safeByteStart..safeByteEnd), Charsets.UTF_8),
+                                text = word,
                                 startMs = cue.start + lyricOffset,
                                 endMs = cue.end?.plus(lyricOffset)
                             )

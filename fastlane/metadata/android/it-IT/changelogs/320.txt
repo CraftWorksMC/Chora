@@ -1,0 +1,6 @@
+Implementate più fonti per i testi: Lrc.Red e Unison, e fix dei testi forniti da OpenSubsonic.
+Aggiunta la possibilità di riordinare le fonti dei testi.
+Valutazioni a stelle e preferiti su telefono, TV e Android Auto.
+Ridisegnate alcune schermate per aderire meglio alle linee guida Material 3 Expressive.
+Corretto il permesso di rete locale su Android 17.
+Vari altri fix e gestione dei crash.

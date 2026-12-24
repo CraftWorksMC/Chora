@@ -1,0 +1,6 @@
+Implemented more lyrics sources: Lrc.Red and Unison, with fixes to OpenSubsonic V2 lyrics.
+Added lyric sources reordering.
+Star ratings and favorites across phone, TV, and Android Auto.
+Redesigned some screens to better fit Material 3 Expressive guidelines.
+Fixed local network permission on Android 17.
+Various other fixes and crash handling.
